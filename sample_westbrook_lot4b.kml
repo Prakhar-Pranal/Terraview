@@ -1,0 +1,507 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"
+     xmlns:gx="http://www.google.com/kml/ext/2.2">
+<Document>
+  <name>Westbrook Lot 4B — Full Survey Data</name>
+  <description>
+    Comprehensive KML demonstrating all features supported by TerraView Pro:
+    Points (pilers, stations), LineStrings (easements, roads), Polygons (zones, boundaries),
+    Polygons with holes, MultiGeometry, ExtendedData with custom fields, and TimeStamp.
+  </description>
+
+  <!-- ============================================================
+       SURVEY CONTROL POINTS (Points with ExtendedData)
+       ============================================================ -->
+
+  <Folder>
+    <name>Survey Control Points</name>
+
+    <Placemark>
+      <name>NW Corner Piler — P01</name>
+      <description>Northwest boundary monument. Primary reference piler for lot 4B.</description>
+      <TimeStamp><when>2026-04-03T08:15:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.74020,34.20280,312.4</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="marker_type">piler</SimpleData>
+        <SimpleData name="elevation_m">312.4</SimpleData>
+        <SimpleData name="temperature_c">21.8</SimpleData>
+        <SimpleData name="soil_type">sandy loam</SimpleData>
+        <SimpleData name="bearing">N45W</SimpleData>
+        <SimpleData name="instrument">Leica TS16</SimpleData>
+        <SimpleData name="surveyor">Ravi Sharma</SimpleData>
+        <SimpleData name="accuracy_mm">2.1</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>NE Corner Piler — P02</name>
+      <description>Northeast boundary monument. Second reference piler.</description>
+      <TimeStamp><when>2026-04-03T08:45:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.73720,34.20250,314.1</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="marker_type">piler</SimpleData>
+        <SimpleData name="elevation_m">314.1</SimpleData>
+        <SimpleData name="temperature_c">22.3</SimpleData>
+        <SimpleData name="soil_type">clay loam</SimpleData>
+        <SimpleData name="bearing">N82E</SimpleData>
+        <SimpleData name="instrument">Leica TS16</SimpleData>
+        <SimpleData name="surveyor">Ravi Sharma</SimpleData>
+        <SimpleData name="accuracy_mm">1.8</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>SE Corner Piler — P03</name>
+      <description>Southeast boundary monument.</description>
+      <TimeStamp><when>2026-04-03T09:10:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.73750,34.20050,308.7</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="marker_type">piler</SimpleData>
+        <SimpleData name="elevation_m">308.7</SimpleData>
+        <SimpleData name="temperature_c">23.1</SimpleData>
+        <SimpleData name="soil_type">sandy clay</SimpleData>
+        <SimpleData name="bearing">S15E</SimpleData>
+        <SimpleData name="surveyor">Ravi Sharma</SimpleData>
+        <SimpleData name="accuracy_mm">2.4</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>SW Corner Piler — P04</name>
+      <description>Southwest boundary monument.</description>
+      <TimeStamp><when>2026-04-03T09:35:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.74020,34.20080,306.2</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="marker_type">piler</SimpleData>
+        <SimpleData name="elevation_m">306.2</SimpleData>
+        <SimpleData name="temperature_c">23.5</SimpleData>
+        <SimpleData name="soil_type">sandy loam</SimpleData>
+        <SimpleData name="bearing">S78W</SimpleData>
+        <SimpleData name="surveyor">Ravi Sharma</SimpleData>
+        <SimpleData name="accuracy_mm">2.0</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Central Survey Station — A1</name>
+      <description>Primary instrument station for lot traverse. GPS control point established here.</description>
+      <TimeStamp><when>2026-04-03T10:00:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.73885,34.20165,310.7</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="marker_type">surveyor_station</SimpleData>
+        <SimpleData name="elevation_m">310.7</SimpleData>
+        <SimpleData name="temperature_c">22.9</SimpleData>
+        <SimpleData name="humidity_pct">58</SimpleData>
+        <SimpleData name="wind_speed_kph">12</SimpleData>
+        <SimpleData name="visibility">clear</SimpleData>
+        <SimpleData name="gps_pdop">1.4</SimpleData>
+        <SimpleData name="instrument">Leica GS18 + TS16</SimpleData>
+        <SimpleData name="surveyor">Ravi Sharma</SimpleData>
+        <SimpleData name="accuracy_mm">0.8</SimpleData>
+        <SimpleData name="observations">124</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Creek Setback Flag — C01</name>
+      <description>COMPLIANCE ISSUE: Creek setback measures 12.4ft. County Regulation 42.1-A requires minimum 15ft. Immediate adjustment recommended before permit submission.</description>
+      <TimeStamp><when>2026-04-03T11:20:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.73930,34.20090,308.1</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="marker_type">compliance_flag</SimpleData>
+        <SimpleData name="severity">HIGH</SimpleData>
+        <SimpleData name="regulation">42.1-A</SimpleData>
+        <SimpleData name="setback_required_ft">15</SimpleData>
+        <SimpleData name="setback_actual_ft">12.4</SimpleData>
+        <SimpleData name="deficiency_ft">2.6</SimpleData>
+        <SimpleData name="creek_name">Westbrook Creek</SimpleData>
+        <SimpleData name="action_required">YES</SimpleData>
+        <SimpleData name="elevation_m">308.1</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+  </Folder>
+
+  <!-- ============================================================
+       BOUNDARY AND EASEMENT LINES (LineStrings)
+       ============================================================ -->
+
+  <Folder>
+    <name>Lines and Easements</name>
+
+    <Placemark>
+      <name>Lot 4B Boundary Traverse</name>
+      <description>Perimeter traverse of lot 4B. Total traverse length: 1,247 ft. Closure error: 1:18,400.</description>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>
+          -118.74020,34.20280,312.4
+          -118.73720,34.20250,314.1
+          -118.73750,34.20050,308.7
+          -118.74020,34.20080,306.2
+          -118.74020,34.20280,312.4
+        </coordinates>
+      </LineString>
+      <ExtendedData>
+        <SimpleData name="length_ft">1247</SimpleData>
+        <SimpleData name="closure_ratio">1:18400</SimpleData>
+        <SimpleData name="perimeter_acres">2.41</SimpleData>
+        <SimpleData name="datum">WGS84 EPSG:4326</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Creek Easement Buffer Line</name>
+      <description>Required 15ft creek easement buffer per county regulation 42.1-A. Current structure placement violates this setback at the eastern edge.</description>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>
+          -118.74020,34.20100,306.5
+          -118.73950,34.20090,307.8
+          -118.73900,34.20070,308.0
+          -118.73840,34.20055,308.2
+          -118.73780,34.20045,308.5
+        </coordinates>
+      </LineString>
+      <ExtendedData>
+        <SimpleData name="easement_type">Creek Buffer</SimpleData>
+        <SimpleData name="width_ft">15</SimpleData>
+        <SimpleData name="regulation">County Code 42.1-A</SimpleData>
+        <SimpleData name="creek">Westbrook Creek</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Internal Access Road Centreline</name>
+      <description>Proposed internal access road. Width: 24ft. Paved surface.</description>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>
+          -118.74020,34.20200,310.0
+          -118.73950,34.20180,310.5
+          -118.73890,34.20160,311.0
+          -118.73850,34.20130,311.2
+          -118.73820,34.20100,311.0
+        </coordinates>
+      </LineString>
+      <ExtendedData>
+        <SimpleData name="road_type">Internal Access</SimpleData>
+        <SimpleData name="width_ft">24</SimpleData>
+        <SimpleData name="surface">Proposed Asphalt</SimpleData>
+        <SimpleData name="grade_pct">2.1</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Utility Corridor — Underground</name>
+      <description>Existing underground utility corridor. Gas, water, and telecom lines present. No excavation within 3m without prior notification.</description>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>
+          -118.73980,34.20280,312.0
+          -118.73980,34.20200,311.0
+          -118.73980,34.20100,309.0
+          -118.73980,34.20050,308.5
+        </coordinates>
+      </LineString>
+      <ExtendedData>
+        <SimpleData name="utility_type">Multi-service</SimpleData>
+        <SimpleData name="services">Gas, Water, Telecom</SimpleData>
+        <SimpleData name="depth_m">1.2</SimpleData>
+        <SimpleData name="exclusion_zone_m">3</SimpleData>
+        <SimpleData name="operator">Westbrook Municipal</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Contour Line 310m</name>
+      <description>Topographic contour at 310 metres elevation. Interval: 2m.</description>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>
+          -118.74020,34.20230,310.0
+          -118.73970,34.20210,310.0
+          -118.73920,34.20185,310.0
+          -118.73870,34.20160,310.0
+          -118.73820,34.20140,310.0
+          -118.73780,34.20120,310.0
+        </coordinates>
+      </LineString>
+      <ExtendedData>
+        <SimpleData name="contour_type">topographic</SimpleData>
+        <SimpleData name="elevation_m">310</SimpleData>
+        <SimpleData name="interval_m">2</SimpleData>
+        <SimpleData name="datum">MSL</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+  </Folder>
+
+  <!-- ============================================================
+       ZONE POLYGONS (Polygons including one with hole)
+       ============================================================ -->
+
+  <Folder>
+    <name>Zones and Areas</name>
+
+    <Placemark>
+      <name>Lot 4B — Full Parcel Boundary</name>
+      <description>Total parcel area: 2.41 acres. APN 4821-008-047. Zoning: R1-Low Density Residential.</description>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -118.74020,34.20280,312.4
+              -118.73720,34.20250,314.1
+              -118.73750,34.20050,308.7
+              -118.74020,34.20080,306.2
+              -118.74020,34.20280,312.4
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+      <ExtendedData>
+        <SimpleData name="apn">4821-008-047</SimpleData>
+        <SimpleData name="area_acres">2.41</SimpleData>
+        <SimpleData name="area_sqft">104,980</SimpleData>
+        <SimpleData name="zoning">R1-LDR</SimpleData>
+        <SimpleData name="owner">Westbrook Development LLC</SimpleData>
+        <SimpleData name="assessed_value_usd">1240000</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Buildable Area (Net of Setbacks)</name>
+      <description>Net buildable envelope after applying all required setbacks: 15ft creek buffer, 10ft front setback, 5ft side setbacks. Net buildable area: 1.62 acres.</description>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -118.73990,34.20250,313.0
+              -118.73760,34.20225,313.5
+              -118.73780,34.20075,309.0
+              -118.73990,34.20105,307.0
+              -118.73990,34.20250,313.0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+      <ExtendedData>
+        <SimpleData name="area_acres">1.62</SimpleData>
+        <SimpleData name="setback_front_ft">10</SimpleData>
+        <SimpleData name="setback_side_ft">5</SimpleData>
+        <SimpleData name="setback_creek_ft">15</SimpleData>
+        <SimpleData name="max_floor_area_sqft">4500</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Proposed Structure Footprint</name>
+      <description>Proposed main structure footprint. 28ft max height. Footprint: 2,800 sqft. Note: eastern wall encroaches on creek setback by 2.6ft — adjustment required.</description>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -118.73970,34.20230,312.0
+              -118.73850,34.20220,312.0
+              -118.73855,34.20145,312.0
+              -118.73975,34.20155,312.0
+              -118.73970,34.20230,312.0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+      <ExtendedData>
+        <SimpleData name="structure_type">Main Dwelling</SimpleData>
+        <SimpleData name="footprint_sqft">2800</SimpleData>
+        <SimpleData name="height_ft_proposed">28</SimpleData>
+        <SimpleData name="height_ft_max_allowed">40</SimpleData>
+        <SimpleData name="floors">2</SimpleData>
+        <SimpleData name="compliance_status">NON-COMPLIANT — creek setback</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Drainage Detention Basin (with exclusion zone)</name>
+      <description>Storm water detention basin with a central pump-house exclusion zone (polygon with hole). Basin capacity: 0.08 acre-feet. Pump-house footprint excluded from detention area.</description>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -118.73810,34.20090,307.0
+              -118.73760,34.20090,307.0
+              -118.73760,34.20060,307.0
+              -118.73810,34.20060,307.0
+              -118.73810,34.20090,307.0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+        <innerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -118.73795,34.20083,307.5
+              -118.73775,34.20083,307.5
+              -118.73775,34.20068,307.5
+              -118.73795,34.20068,307.5
+              -118.73795,34.20083,307.5
+            </coordinates>
+          </LinearRing>
+        </innerBoundaryIs>
+      </Polygon>
+      <ExtendedData>
+        <SimpleData name="feature_type">Detention Basin</SimpleData>
+        <SimpleData name="capacity_acre_ft">0.08</SimpleData>
+        <SimpleData name="basin_area_sqft">1440</SimpleData>
+        <SimpleData name="exclusion_sqft">300</SimpleData>
+        <SimpleData name="exclusion_type">Pump House</SimpleData>
+        <SimpleData name="invert_elevation_m">306.5</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Vegetation Buffer Zone</name>
+      <description>Protected vegetation buffer along the northern edge. Native species — no clearing permitted.</description>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -118.74020,34.20280,312.4
+              -118.73720,34.20250,314.1
+              -118.73730,34.20230,313.8
+              -118.74010,34.20260,312.2
+              -118.74020,34.20280,312.4
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+      <ExtendedData>
+        <SimpleData name="zone_type">Vegetation Buffer</SimpleData>
+        <SimpleData name="width_ft">20</SimpleData>
+        <SimpleData name="species">Native Oak, Willow</SimpleData>
+        <SimpleData name="clearing_permitted">NO</SimpleData>
+        <SimpleData name="protection_class">Class B</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+  </Folder>
+
+  <!-- ============================================================
+       MULTI-GEOMETRY (single placemark with multiple geometries)
+       ============================================================ -->
+
+  <Folder>
+    <name>Multi-Geometry Features</name>
+
+    <Placemark>
+      <name>Corner Monuments Cluster (MultiGeometry)</name>
+      <description>All four lot corner monuments as a single MultiGeometry placemark. Demonstrates TerraView Pro MultiGeometry support.</description>
+      <MultiGeometry>
+        <Point><coordinates>-118.74020,34.20280,312.4</coordinates></Point>
+        <Point><coordinates>-118.73720,34.20250,314.1</coordinates></Point>
+        <Point><coordinates>-118.73750,34.20050,308.7</coordinates></Point>
+        <Point><coordinates>-118.74020,34.20080,306.2</coordinates></Point>
+      </MultiGeometry>
+      <ExtendedData>
+        <SimpleData name="feature_type">Corner Monument Cluster</SimpleData>
+        <SimpleData name="monument_count">4</SimpleData>
+        <SimpleData name="datum">WGS84</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+  </Folder>
+
+  <!-- ============================================================
+       ADDITIONAL POINTS — soil samples, utility markers
+       ============================================================ -->
+
+  <Folder>
+    <name>Soil Samples and Site Features</name>
+
+    <Placemark>
+      <name>Soil Sample SS-01</name>
+      <description>Geotechnical soil sample location. Lab results: bearing capacity 2,800 psf, suitable for 2-storey construction without deep foundations.</description>
+      <TimeStamp><when>2026-04-04T09:00:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.73920,34.20190,311.5</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="sample_type">Geotechnical</SimpleData>
+        <SimpleData name="depth_m">1.5</SimpleData>
+        <SimpleData name="bearing_capacity_psf">2800</SimpleData>
+        <SimpleData name="moisture_content_pct">14.2</SimpleData>
+        <SimpleData name="plasticity_index">8</SimpleData>
+        <SimpleData name="uscs_classification">SM</SimpleData>
+        <SimpleData name="lab">Westbrook Geo Labs</SimpleData>
+        <SimpleData name="elevation_m">311.5</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Soil Sample SS-02</name>
+      <description>Geotechnical soil sample — near creek area. Higher moisture content. Possible seasonal saturation.</description>
+      <TimeStamp><when>2026-04-04T10:30:00Z</when></TimeStamp>
+      <Point>
+        <coordinates>-118.73970,34.20110,308.5</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="sample_type">Geotechnical</SimpleData>
+        <SimpleData name="depth_m">1.5</SimpleData>
+        <SimpleData name="bearing_capacity_psf">1600</SimpleData>
+        <SimpleData name="moisture_content_pct">28.7</SimpleData>
+        <SimpleData name="plasticity_index">18</SimpleData>
+        <SimpleData name="uscs_classification">CL</SimpleData>
+        <SimpleData name="seasonal_saturation">Possible</SimpleData>
+        <SimpleData name="lab">Westbrook Geo Labs</SimpleData>
+        <SimpleData name="elevation_m">308.5</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Water Meter — Existing</name>
+      <description>Existing water service connection. 1.5 inch main line. City of Westbrook utility.</description>
+      <Point>
+        <coordinates>-118.74010,34.20200,311.8</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="utility_type">Water</SimpleData>
+        <SimpleData name="pipe_diameter_in">1.5</SimpleData>
+        <SimpleData name="pressure_psi">65</SimpleData>
+        <SimpleData name="provider">City of Westbrook</SimpleData>
+        <SimpleData name="meter_id">WM-4821-047</SimpleData>
+        <SimpleData name="elevation_m">311.8</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+    <Placemark>
+      <name>Benchmark BM-01</name>
+      <description>Permanent benchmark established for this survey. Elevation referenced to City of Westbrook Datum (NAVD88 + 0.042m local correction).</description>
+      <Point>
+        <coordinates>-118.73860,34.20200,312.000</coordinates>
+      </Point>
+      <ExtendedData>
+        <SimpleData name="marker_type">benchmark</SimpleData>
+        <SimpleData name="elevation_m_navd88">311.958</SimpleData>
+        <SimpleData name="local_correction_m">0.042</SimpleData>
+        <SimpleData name="adjusted_elevation_m">312.000</SimpleData>
+        <SimpleData name="description">Brass disc set in concrete</SimpleData>
+        <SimpleData name="established_by">Ravi Sharma PLS</SimpleData>
+        <SimpleData name="gps_accuracy_mm">1.2</SimpleData>
+      </ExtendedData>
+    </Placemark>
+
+  </Folder>
+
+</Document>
+</kml>

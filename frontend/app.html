@@ -1,0 +1,3132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TerraView Pro — Land Survey Platform</title>
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<!-- Material Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<!-- Leaflet JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<style>
+/* =========================================================
+   DESIGN TOKENS — from design.md
+   ========================================================= */
+:root {
+  --surface:               #f7f9fb;
+  --surface-low:           #f2f4f6;
+  --surface-lowest:        #ffffff;
+  --surface-high:          #e6e8ea;
+  --surface-highest:       #e0e3e5;
+  --surface-container:     #eceef0;
+  --on-surface:            #191c1e;
+  --on-surface-dim:        #45464d;
+  --on-surface-variant:    #45464d;
+  --outline:               #76777d;
+  --outline-variant:       rgba(198,198,205,0.15);
+  --primary:               #000000;
+  --on-primary:            #ffffff;
+  --on-primary-container:  #497cff;
+  --primary-container:     #00174b;
+  --tertiary-fixed:        #6ffbbe;
+  --tertiary-fixed-dim:    #4edea3;
+  --on-tertiary-fixed:     #002113;
+  --on-tertiary-container: #009668;
+  --error:                 #ba1a1a;
+  --error-container:       #ffdad6;
+  --inverse-surface:       #2d3133;
+  --font-headline:         'Manrope', sans-serif;
+  --font-body:             'Inter', sans-serif;
+  --radius-sm:             0.125rem;
+  --radius-md:             0.375rem;
+  --radius-lg:             0.5rem;
+  --radius-xl:             0.75rem;
+}
+
+/* =========================================================
+   RESET & BASE
+   ========================================================= */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: var(--font-body); background: var(--surface); color: var(--on-surface); overflow: hidden; }
+
+/* =========================================================
+   LAYOUT SHELL
+   ========================================================= */
+.app-shell { display: flex; height: 100vh; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: #f0f2f4;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  gap: 2px;
+  border-right: 1px solid rgba(198,198,205,0.2);
+  z-index: 10;
+}
+.sidebar-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px 20px;
+  margin-bottom: 4px;
+}
+.brand-icon {
+  width: 36px; height: 36px; border-radius: var(--radius-md);
+  background: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 18px;
+}
+.brand-name { font-family: var(--font-headline); font-weight: 800; font-size: 1rem; letter-spacing: -0.03em; }
+.brand-sub { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--on-primary-container); }
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-headline);
+  font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--on-surface-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: rgba(0,0,0,0.05); color: var(--on-surface); }
+.nav-item.active {
+  background: var(--surface-lowest);
+  color: var(--on-primary-container);
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+.nav-item .mi { font-size: 18px; }
+
+.sidebar-spacer { flex: 1; }
+.sidebar-footer { border-top: 1px solid rgba(198,198,205,0.2); padding-top: 12px; margin-top: 8px; }
+.tier-badge {
+  margin: 8px 10px 4px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #000 0%, #497cff 100%);
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+/* Main area */
+.main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Topbar */
+.topbar {
+  height: 52px; flex-shrink: 0;
+  background: rgba(247,249,251,0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(198,198,205,0.18);
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 20px;
+  z-index: 10;
+}
+.topbar-title { font-family: var(--font-headline); font-weight: 700; font-size: 0.9rem; letter-spacing: -0.01em; flex: 1; }
+.topbar-search {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface-high);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 0.75rem;
+  color: var(--on-surface-dim);
+  width: 220px;
+}
+.topbar-search .mi { font-size: 14px; opacity: 0.5; }
+.topbar-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--on-primary-container);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; font-weight: 700; color: white;
+  cursor: pointer;
+}
+.topbar-icon { cursor: pointer; color: var(--on-surface-dim); font-size: 20px; transition: color 0.15s; }
+.topbar-icon:hover { color: var(--on-surface); }
+
+/* Content canvas */
+.content-canvas { flex: 1; overflow-y: auto; overflow-x: hidden; }
+.content-canvas::-webkit-scrollbar { width: 4px; }
+.content-canvas::-webkit-scrollbar-thumb { background: var(--surface-high); border-radius: 2px; }
+
+/* Material Icons helper */
+.mi { font-family: 'Material Symbols Outlined'; font-style: normal; font-weight: 400;
+      font-size: 20px; line-height: 1; letter-spacing: normal; text-transform: none;
+      display: inline-block; white-space: nowrap; word-wrap: normal;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle; }
+.mi-fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+/* =========================================================
+   SHARED COMPONENTS
+   ========================================================= */
+.section-label {
+  font-size: 0.6875rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--on-surface-dim);
+  margin-bottom: 12px;
+}
+.card {
+  background: var(--surface-lowest);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+.card-elevated {
+  background: var(--surface-lowest);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: 0 4px 24px rgba(25,28,30,0.06);
+}
+.stat-card {
+  background: var(--surface-low);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+.stat-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--on-surface-dim); margin-bottom: 3px; }
+.stat-value { font-family: var(--font-headline); font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+.stat-unit { font-size: 0.75rem; font-weight: 400; color: var(--on-surface-dim); }
+
+.btn-primary {
+  background: linear-gradient(135deg, #000 0%, #497cff 100%);
+  color: white;
+  border: none; border-radius: var(--radius-md);
+  padding: 9px 18px;
+  font-family: var(--font-headline); font-size: 0.75rem; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:active { opacity: 0.8; transform: scale(0.98); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--on-surface);
+  border: 1px solid rgba(198,198,205,0.3);
+  border-radius: var(--radius-md);
+  padding: 8px 16px;
+  font-family: var(--font-headline); font-size: 0.75rem; font-weight: 700;
+  cursor: pointer; transition: background 0.15s;
+}
+.btn-secondary:hover { background: var(--surface-high); }
+
+.btn-success {
+  background: var(--tertiary-fixed);
+  color: var(--on-tertiary-fixed);
+  border: none; border-radius: var(--radius-md);
+  padding: 9px 18px;
+  font-family: var(--font-headline); font-size: 0.75rem; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s;
+}
+.btn-success:hover { opacity: 0.9; }
+
+.status-badge {
+  display: inline-flex; align-items: center;
+  font-size: 0.6rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 3px 8px; border-radius: 3px;
+}
+.status-active   { background: rgba(111,251,190,0.15); color: #0f8a56; }
+.status-review   { background: rgba(73,124,255,0.12); color: var(--on-primary-container); }
+.status-pending  { background: rgba(198,198,205,0.2); color: var(--on-surface-dim); }
+.status-warning  { background: rgba(186,26,26,0.1); color: var(--error); }
+.status-compliant{ background: rgba(111,251,190,0.15); color: #0f8a56; }
+
+.chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 4px;
+        font-size: 0.6875rem; font-weight: 600; cursor: pointer; transition: all 0.15s; user-select: none; }
+.chip-sel   { background: var(--primary); color: var(--on-primary); }
+.chip-unsel { background: var(--surface-high); color: var(--on-surface-dim); }
+.chip-unsel:hover { background: var(--surface-highest); }
+
+.toggle { width: 28px; height: 16px; border-radius: 8px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+.toggle.on  { background: var(--on-primary-container); }
+.toggle.off { background: var(--surface-high); }
+.toggle::after { content:''; width: 12px; height: 12px; border-radius: 50%; background: white;
+                 position: absolute; top: 2px; transition: left 0.2s; }
+.toggle.on::after  { left: 14px; }
+.toggle.off::after { left: 2px; }
+
+.progress-bar { height: 3px; background: var(--surface-high); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #000 0%, #497cff 100%); }
+
+.data-row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; }
+.data-key { font-size: 0.75rem; color: var(--on-surface-dim); }
+.data-val { font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.divider { height: 1px; background: rgba(198,198,205,0.15); margin: 0 -20px; }
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+.screen { display: none; flex-direction: column; height: 100%; }
+.screen.active { display: flex; }
+
+/* ----- DASHBOARD ----- */
+#screen-dashboard .canvas-inner { padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+
+.welcome-header { display: flex; justify-content: space-between; align-items: flex-end; }
+.welcome-title { font-family: var(--font-headline); font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; }
+.welcome-sub { font-size: 0.8125rem; color: var(--on-surface-dim); margin-top: 3px; }
+.welcome-sub strong { color: var(--on-surface); }
+
+.kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+.quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.quick-action-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px; border-radius: var(--radius-lg);
+  cursor: pointer; transition: all 0.15s;
+  border: none; text-align: left;
+}
+.quick-action-btn.dark { background: var(--primary); color: white; }
+.quick-action-btn.light { background: var(--surface-lowest); color: var(--on-surface); box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+.quick-action-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+.qa-icon { width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.qa-icon.white { background: rgba(255,255,255,0.15); color: white; }
+.qa-icon.blue  { background: rgba(73,124,255,0.12); color: var(--on-primary-container); }
+.qa-icon.green { background: rgba(111,251,190,0.12); color: #0f8a56; }
+.qa-name { font-family: var(--font-headline); font-size: 0.8125rem; font-weight: 700; }
+.qa-sub  { font-size: 0.6875rem; opacity: 0.6; margin-top: 1px; }
+
+.projects-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.project-card-full {
+  background: var(--surface-lowest);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+.project-card-full:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+.project-thumb {
+  height: 140px; background: #1a1f2e;
+  position: relative; overflow: hidden;
+  background-image: radial-gradient(circle at 30% 40%, rgba(73,124,255,0.15) 0%, transparent 60%),
+                    radial-gradient(circle at 70% 60%, rgba(111,251,190,0.08) 0%, transparent 50%);
+}
+.project-thumb-map {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(73,124,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(73,124,255,0.05) 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+.project-thumb-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.project-thumb-badge {
+  position: absolute; top: 10px; left: 10px;
+  background: rgba(255,255,255,0.9);
+  font-size: 0.6rem; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 3px;
+  color: var(--on-surface);
+}
+.project-thumb-coords {
+  position: absolute; bottom: 10px; left: 10px;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em;
+  color: var(--tertiary-fixed); font-variant-numeric: tabular-nums;
+}
+.project-info { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+.project-name-full { font-family: var(--font-headline); font-size: 0.875rem; font-weight: 700; }
+.project-modified { font-size: 0.6875rem; color: var(--on-surface-dim); margin-top: 2px; }
+.project-arrow { width: 30px; height: 30px; border-radius: var(--radius-md); background: var(--surface-high); display: flex; align-items: center; justify-content: center; transition: background 0.15s; cursor: pointer; border: none; }
+.project-card-full:hover .project-arrow { background: var(--on-primary-container); color: white; }
+
+.ai-alert {
+  background: var(--primary-container);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  display: flex; align-items: center; gap: 20px;
+  color: white; overflow: hidden; position: relative;
+}
+.ai-alert-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--on-primary-container); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 24px; }
+.ai-alert-tag { display: inline-flex; align-items: center; gap: 4px; background: white; color: var(--on-primary-container); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; margin-bottom: 6px; }
+.ai-alert-title { font-family: var(--font-headline); font-size: 0.9375rem; font-weight: 700; line-height: 1.3; }
+.ai-alert-sub { font-size: 0.75rem; opacity: 0.7; margin-top: 4px; font-style: italic; }
+.ai-alert-glow { position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: rgba(73,124,255,0.2); filter: blur(40px); pointer-events: none; }
+
+.processing-queue { background: var(--surface-lowest); border-radius: var(--radius-lg); padding: 16px; }
+.queue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.queue-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tertiary-fixed); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+.queue-item { margin-bottom: 12px; }
+.queue-item-name { font-size: 0.75rem; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.queue-pct { color: var(--on-primary-container); font-variant-numeric: tabular-nums; }
+
+/* ----- MAP VIEWER ----- */
+#screen-map { position: relative; }
+#map { position: absolute; inset: 0; z-index: 1; }
+
+.map-floating-toolbar {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 100;
+  background: rgba(247,249,251,0.88);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-xl);
+  padding: 5px 10px;
+  display: flex; align-items: center; gap: 4px;
+  box-shadow: 0 4px 24px rgba(25,28,30,0.08);
+}
+.tool-btn {
+  width: 34px; height: 34px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: none; background: transparent;
+  color: var(--on-surface); font-size: 18px;
+  transition: background 0.15s;
+}
+.tool-btn:hover { background: var(--surface-high); }
+.tool-btn.active { background: var(--on-primary-container); color: white; }
+.tool-sep { width: 1px; height: 20px; background: rgba(198,198,205,0.3); margin: 0 4px; }
+
+.map-2d3d-toggle {
+  position: absolute; top: 12px; left: 12px; z-index: 100;
+  background: var(--surface-lowest);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  display: flex; gap: 2px;
+  box-shadow: 0 4px 24px rgba(25,28,30,0.08);
+}
+.dim-btn {
+  padding: 5px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  cursor: pointer; border: none; background: transparent;
+  color: var(--on-surface-dim); transition: all 0.15s;
+}
+.dim-btn.active { background: var(--primary); color: var(--on-primary); }
+
+.map-hud {
+  position: absolute; bottom: 44px; right: 16px; z-index: 100;
+  background: rgba(25,28,30,0.92);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-md);
+  padding: 14px 18px; min-width: 230px;
+  transition: right 0.3s ease;
+}
+/* Shift HUD left when collab panel is open (290px panel width + 16px gap) */
+#screen-map.collab-active .map-hud {
+  right: 306px;
+}
+.hud-title { font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); margin-bottom: 10px; }
+.hud-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.hud-key { font-size: 0.6875rem; color: rgba(255,255,255,0.5); }
+.hud-val { font-size: 0.8125rem; font-weight: 600; color: var(--tertiary-fixed); font-variant-numeric: tabular-nums; }
+
+.map-coord-bar {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 100;
+  background: rgba(25,28,30,0.85);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-md);
+  padding: 6px 16px;
+  display: flex; gap: 18px; align-items: center;
+}
+.coord { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+         color: rgba(255,255,255,0.55); font-variant-numeric: tabular-nums; }
+.coord span { color: var(--tertiary-fixed); }
+
+.map-zoom-ctrl {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 100;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.zoom-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-md);
+  background: rgba(247,249,251,0.88); backdrop-filter: blur(12px);
+  border: none; cursor: pointer; font-size: 1.1rem;
+  color: var(--on-surface); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(25,28,30,0.06); transition: background 0.15s;
+}
+.zoom-btn:hover { background: var(--surface-lowest); }
+
+.map-layer-panel {
+  position: absolute; left: 12px; top: 60px; z-index: 100;
+  background: rgba(247,249,251,0.88); backdrop-filter: blur(12px);
+  border-radius: var(--radius-md); padding: 4px;
+  box-shadow: 0 4px 24px rgba(25,28,30,0.08);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.layer-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: none; background: transparent;
+  color: var(--on-surface-dim); font-size: 18px; transition: all 0.15s;
+}
+.layer-btn:hover { background: var(--surface-high); color: var(--on-surface); }
+.layer-btn.active { background: rgba(73,124,255,0.12); color: var(--on-primary-container); }
+.layer-sep { height: 1px; background: rgba(198,198,205,0.2); margin: 2px 4px; }
+
+.map-collab-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 290px; z-index: 90;
+  background: rgba(247,249,251,0.92);
+  backdrop-filter: blur(12px);
+  border-left: 1px solid rgba(198,198,205,0.2);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+}
+.map-collab-panel.open { transform: translateX(0); }
+.collab-header { padding: 14px 16px; border-bottom: 1px solid rgba(198,198,205,0.15); display: flex; justify-content: space-between; align-items: center; }
+.collab-title { font-family: var(--font-headline); font-size: 0.9rem; font-weight: 700; }
+.collab-tabs { display: flex; gap: 4px; margin-top: 10px; }
+.collab-tab { flex: 1; padding: 6px; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-radius: var(--radius-sm); border: none; cursor: pointer; transition: all 0.15s; background: var(--surface-high); color: var(--on-surface-dim); }
+.collab-tab.active { background: var(--primary); color: white; }
+.collab-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.collab-body::-webkit-scrollbar { width: 3px; }
+.collab-body::-webkit-scrollbar-thumb { background: var(--surface-high); border-radius: 2px; }
+.comment-item { display: flex; gap: 10px; }
+.comment-avatar { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 700; color: white; flex-shrink: 0; }
+.comment-body { flex: 1; }
+.comment-name { font-size: 0.6875rem; font-weight: 700; }
+.comment-text { font-size: 0.6875rem; color: var(--on-surface-dim); line-height: 1.5; margin-top: 2px; }
+.comment-time { font-size: 0.6rem; color: rgba(90,94,98,0.6); margin-top: 3px; }
+.comment-coord { display: flex; align-items: center; gap: 4px; background: var(--surface-low); padding: 5px 8px; border-radius: var(--radius-sm); margin-top: 5px; font-size: 0.6875rem; font-weight: 600; color: var(--on-primary-container); font-variant-numeric: tabular-nums; cursor: pointer; }
+.comment-input-wrap { padding: 12px; border-top: 1px solid rgba(198,198,205,0.15); }
+.comment-input { width: 100%; background: var(--surface-low); border: none; border-radius: var(--radius-md); padding: 8px 10px; font-size: 0.75rem; font-family: var(--font-body); resize: none; height: 72px; color: var(--on-surface); outline: none; }
+.comment-input:focus { box-shadow: 0 0 0 2px rgba(73,124,255,0.2); }
+.comment-send { width: 100%; margin-top: 6px; }
+
+.collab-toggle-btn {
+  position: absolute; top: 12px; right: 12px; z-index: 101;
+  width: 34px; height: 34px; border-radius: var(--radius-md);
+  background: rgba(247,249,251,0.88); backdrop-filter: blur(12px);
+  border: none; cursor: pointer; font-size: 18px;
+  color: var(--on-surface); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(25,28,30,0.08); transition: all 0.15s;
+}
+.collab-toggle-btn.active { background: var(--on-primary-container); color: white; }
+
+.map-status-bar {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 100;
+  height: 28px;
+  background: var(--surface-lowest);
+  border-top: 1px solid rgba(198,198,205,0.15);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px;
+  font-size: 0.6875rem;
+}
+.status-live { display: flex; align-items: center; gap: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--tertiary-fixed); animation: pulse 2s infinite; }
+
+/* ----- INGESTION WIZARD ----- */
+#screen-ingest .canvas-inner { padding: 28px; max-width: 960px; margin: 0 auto; }
+.wizard-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+.wizard-step { }
+.step-bar { height: 3px; border-radius: 2px; margin-bottom: 6px; }
+.step-bar.done { background: var(--on-primary-container); }
+.step-bar.todo { background: rgba(198,198,205,0.3); }
+.step-name { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.step-name.done { color: var(--on-primary-container); }
+.step-name.todo { color: var(--on-surface-dim); }
+
+.ingest-grid { display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+
+.upload-drop {
+  border: 2px dashed rgba(198,198,205,0.4);
+  border-radius: var(--radius-md);
+  padding: 40px 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--surface-low);
+  cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.upload-drop:hover, .upload-drop.drag-over { border-color: var(--on-primary-container); background: rgba(73,124,255,0.06); }
+.upload-drop.drag-over { border-style: solid; transform: scale(1.01); }
+.upload-drop .mi { font-size: 40px; color: var(--on-surface-dim); margin-bottom: 12px; }
+.upload-drop-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 4px; }
+.upload-drop-sub { font-size: 0.75rem; color: var(--on-surface-dim); margin-bottom: 16px; }
+.uploaded-file { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--surface-high); border-radius: var(--radius-md); margin-top: 12px; }
+.uploaded-file-info { display: flex; align-items: center; gap: 12px; }
+.uploaded-file-name { font-size: 0.8125rem; font-weight: 600; }
+.uploaded-file-meta { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--on-surface-dim); margin-top: 2px; }
+
+.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.meta-field { display: flex; flex-direction: column; gap: 6px; }
+.meta-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--on-surface-dim); }
+.meta-select, .meta-input {
+  width: 100%;
+  background: var(--surface-high);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 0.8125rem;
+  font-family: var(--font-body);
+  color: var(--on-surface);
+  outline: none;
+  transition: box-shadow 0.15s;
+  -webkit-appearance: none;
+}
+.meta-select:focus, .meta-input:focus { box-shadow: 0 0 0 2px rgba(73,124,255,0.3); }
+
+.pipeline-terminal {
+  background: var(--inverse-surface);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  position: sticky; top: 0;
+}
+.pipeline-status { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.pipeline-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--tertiary-fixed); }
+.pipeline-live { display: flex; align-items: center; gap: 6px; font-size: 0.6875rem; color: rgba(255,255,255,0.5); }
+.pipeline-steps { display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+.pipeline-step { display: flex; gap: 12px; }
+.pipeline-step-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.pipeline-step-icon .mi { font-size: 18px; color: var(--tertiary-fixed); }
+.spinner { width: 18px; height: 18px; border: 2px solid var(--tertiary-fixed); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.step-circle { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); }
+.pipeline-step-info { }
+.pipeline-step-name { font-size: 0.75rem; font-weight: 700; color: white; }
+.pipeline-step-detail { font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.35); margin-top: 2px; }
+.pipeline-step-detail.active { color: var(--tertiary-fixed); }
+.pipeline-step-connector { width: 1px; height: 12px; background: rgba(255,255,255,0.1); margin: 2px 0 2px 10px; }
+
+.terminal-log {
+  background: rgba(0,0,0,0.4);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.625rem;
+  line-height: 1.7;
+  height: 140px;
+  overflow: hidden;
+}
+.log-line { color: rgba(255,255,255,0.35); }
+.log-line.active { color: var(--tertiary-fixed-dim); }
+.log-cursor { animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+.wizard-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 20px; border-top: 1px solid rgba(198,198,205,0.15); }
+
+/* ----- ACCESS CONTROL ----- */
+#screen-access .canvas-inner { padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+.access-header { display: flex; justify-content: space-between; align-items: flex-end; }
+.access-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--tertiary-fixed); color: var(--on-tertiary-fixed); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 10px; border-radius: 3px; margin-bottom: 6px; }
+.access-title { font-family: var(--font-headline); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.access-sub { font-size: 0.8125rem; color: var(--on-surface-dim); margin-top: 4px; max-width: 480px; }
+.shield-badge { background: var(--surface-lowest); border-radius: var(--radius-md); padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+.shield-val { font-size: 0.9375rem; font-weight: 700; color: #009668; }
+.shield-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--on-surface-dim); }
+
+.access-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+
+.stakeholder-table { background: var(--surface-lowest); border-radius: var(--radius-lg); overflow: hidden; }
+.table-header { display: grid; grid-template-columns: 2fr 1fr 1.5fr 40px; gap: 12px; padding: 10px 18px; background: var(--surface-low); }
+.th { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--on-surface-dim); }
+.table-body { }
+.table-row { display: grid; grid-template-columns: 2fr 1fr 1.5fr 40px; gap: 12px; padding: 14px 18px; align-items: center; border-top: 1px solid rgba(198,198,205,0.1); transition: background 0.15s; cursor: default; }
+.table-row:hover { background: rgba(0,0,0,0.015); }
+.stakeholder-info { display: flex; align-items: center; gap: 10px; }
+.sh-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 700; color: white; flex-shrink: 0; }
+.sh-name { font-size: 0.8125rem; font-weight: 600; }
+.sh-email { font-size: 0.6875rem; color: var(--on-surface-dim); }
+.tier-pill { display: inline-flex; font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 10px; border-radius: 4px; }
+.tier-owner { background: var(--primary); color: white; }
+.tier-pro { background: rgba(73,124,255,0.1); color: var(--on-primary-container); border: 1px solid rgba(73,124,255,0.2); }
+.tier-reg { background: rgba(111,251,190,0.15); color: #005236; }
+.tier-portfolio { background: var(--surface-high); color: var(--on-surface-dim); }
+.tier-demo { background: rgba(198,198,205,0.2); color: var(--on-surface-dim); }
+.more-btn { width: 28px; height: 28px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; background: transparent; color: var(--on-surface-dim); transition: background 0.15s; }
+.more-btn:hover { background: var(--surface-high); }
+
+.audit-log { background: var(--surface-low); border-radius: var(--radius-lg); padding: 18px; }
+.audit-title { font-family: var(--font-headline); font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+.audit-sub { font-size: 0.6875rem; color: var(--on-surface-dim); margin-bottom: 14px; }
+.audit-entries { display: flex; flex-direction: column; gap: 10px; }
+.audit-entry { background: var(--surface-lowest); border-radius: var(--radius-md); padding: 10px 12px; display: flex; gap: 10px; }
+.audit-icon { width: 30px; height: 30px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+.audit-icon.view  { background: rgba(0,150,104,0.1); color: #009668; }
+.audit-icon.edit  { background: rgba(73,124,255,0.1); color: var(--on-primary-container); }
+.audit-icon.block { background: rgba(186,26,26,0.1); color: var(--error); }
+.audit-info { flex: 1; }
+.audit-name { font-size: 0.75rem; font-weight: 700; }
+.audit-desc { font-size: 0.6875rem; color: var(--on-surface-dim); margin-top: 2px; }
+.audit-hash { font-family: 'Courier New', monospace; font-size: 0.6rem; color: var(--on-primary-container); }
+.audit-time { font-size: 0.6rem; color: rgba(90,94,98,0.6); flex-shrink: 0; align-self: flex-start; }
+
+.access-right-col { display: flex; flex-direction: column; gap: 16px; }
+
+.tier-legend { background: var(--primary); border-radius: var(--radius-lg); padding: 20px; color: white; }
+.tier-legend-title { font-family: var(--font-headline); font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+.tier-item { display: flex; gap: 10px; margin-bottom: 14px; }
+.tier-stripe { width: 3px; border-radius: 2px; flex-shrink: 0; }
+.tier-item-name { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.6; margin-bottom: 3px; }
+.tier-item-desc { font-size: 0.75rem; line-height: 1.4; }
+
+.invite-form { background: var(--surface-low); border-radius: var(--radius-lg); padding: 18px; }
+.form-field { margin-bottom: 14px; }
+.form-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--on-surface-dim); margin-bottom: 6px; display: block; }
+.form-input, .form-select {
+  width: 100%; background: var(--surface-lowest);
+  border: 1px solid rgba(198,198,205,0.3);
+  border-radius: var(--radius-md);
+  padding: 9px 12px; font-size: 0.8125rem;
+  font-family: var(--font-body); color: var(--on-surface);
+  outline: none; transition: box-shadow 0.15s;
+  -webkit-appearance: none;
+}
+.form-input:focus, .form-select:focus { box-shadow: 0 0 0 2px rgba(73,124,255,0.3); border-color: var(--on-primary-container); }
+
+.redaction-engine { background: rgba(198,198,205,0.12); border: 1px dashed rgba(198,198,205,0.4); border-radius: var(--radius-lg); padding: 16px; }
+.re-title { font-size: 0.875rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.re-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.re-name { font-size: 0.75rem; font-weight: 600; }
+.re-sub  { font-size: 0.6rem; color: var(--on-surface-dim); margin-top: 1px; }
+.precision-bar { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(198,198,205,0.2); }
+.precision-track { height: 5px; background: var(--surface-high); border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.precision-fill { height: 100%; background: var(--on-primary-container); border-radius: 3px; width: 75%; }
+.precision-labels { display: flex; justify-content: space-between; font-size: 0.55rem; font-family: 'Courier New', monospace; font-weight: 700; color: var(--on-surface-dim); }
+
+/* ----- AI REPORTS ----- */
+#screen-reports .canvas-inner { padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+.reports-header { display: flex; justify-content: space-between; align-items: flex-end; }
+.reports-title { font-family: var(--font-headline); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.reports-tag { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--on-primary-container); margin-bottom: 4px; }
+.reports-sub { font-size: 0.8125rem; color: var(--on-surface-dim); margin-top: 4px; }
+
+.reports-bento { display: grid; grid-template-columns: 7fr 5fr; gap: 20px; }
+.reports-bento-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+.compliance-item { display: flex; align-items: center; justify-content: space-between; padding: 13px 14px; background: var(--surface-low); border-radius: var(--radius-md); margin-bottom: 10px; }
+.comp-icon { width: 28px; height: 28px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.comp-icon.pass { background: rgba(111,251,190,0.15); color: #0f8a56; }
+.comp-icon.warn { background: rgba(186,26,26,0.1); color: var(--error); }
+.comp-icon.todo { background: var(--surface-high); color: var(--on-surface-dim); }
+.comp-name { font-size: 0.8125rem; font-weight: 600; }
+.comp-detail { font-size: 0.6875rem; color: var(--on-surface-dim); font-style: italic; margin-top: 2px; }
+.comp-badge { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 10px; border-radius: 3px; }
+.comp-badge.pass { background: rgba(111,251,190,0.15); color: #0f8a56; }
+.comp-badge.warn { background: rgba(186,26,26,0.1); color: var(--error); }
+.comp-badge.todo { background: var(--surface-high); color: var(--on-surface-dim); cursor: pointer; }
+.comp-badge.todo:hover { background: rgba(73,124,255,0.12); color: var(--on-primary-container); }
+
+.ai-summary-box { background: var(--primary-container); border-radius: var(--radius-lg); padding: 22px; color: white; position: relative; overflow: hidden; }
+.ai-summary-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ai-summary-icon { font-size: 22px; color: var(--tertiary-fixed); }
+.ai-summary-title { font-family: var(--font-headline); font-size: 1rem; font-weight: 700; }
+.ai-summary-text { font-size: 0.8125rem; color: rgba(255,255,255,0.8); line-height: 1.6; font-style: italic; }
+.ai-summary-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.ai-tag { display: inline-flex; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8); font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 12px; }
+.ai-edit-btn { font-size: 0.7rem; font-weight: 700; color: var(--tertiary-fixed); background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.ai-summary-glow { position: absolute; bottom: -40px; right: -40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(73,124,255,0.2); filter: blur(30px); pointer-events: none; }
+
+.chart-area { background: var(--surface-lowest); border-radius: var(--radius-md); padding: 16px; height: 200px; display: flex; align-items: flex-end; gap: 8px; position: relative; overflow: hidden; }
+.chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.chart-bar { width: 100%; border-radius: 3px 3px 0 0; background: rgba(73,124,255,0.25); position: relative; transition: background 0.2s; cursor: pointer; }
+.chart-bar:hover { background: rgba(73,124,255,0.5); }
+.chart-bar-fill { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 3px 3px 0 0; background: var(--on-primary-container); }
+.chart-bar-label { font-size: 0.6rem; font-weight: 600; color: var(--on-surface-dim); text-align: center; }
+
+.chart-stats { display: flex; flex-direction: column; gap: 10px; }
+.chart-stat { background: var(--surface-lowest); border-radius: var(--radius-md); padding: 14px; }
+
+.report-gen { background: var(--surface-lowest); border-radius: var(--radius-lg); padding: 20px; }
+.report-gen-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.report-gen-icon { width: 38px; height: 38px; background: var(--surface-high); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
+.report-gen-title { font-family: var(--font-headline); font-size: 1rem; font-weight: 700; }
+.report-gen-sub { font-size: 0.6875rem; color: var(--on-surface-dim); }
+
+.checkboxes { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.cb-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.cb-box { width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid rgba(198,198,205,0.5); background: transparent; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.cb-box.checked { background: var(--on-primary-container); border-color: var(--on-primary-container); }
+.cb-box .mi { font-size: 12px; color: white; }
+.cb-label { font-size: 0.8125rem; }
+
+.format-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.format-btn { padding: 12px; border-radius: var(--radius-md); border: 1.5px solid rgba(198,198,205,0.3); display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: all 0.15s; background: transparent; }
+.format-btn.active { border-color: var(--on-primary-container); background: rgba(73,124,255,0.06); }
+.format-btn .mi { font-size: 22px; color: var(--on-surface-dim); }
+.format-btn.active .mi { color: var(--on-primary-container); }
+.format-btn-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-surface-dim); }
+.format-btn.active .format-btn-label { color: var(--on-primary-container); }
+
+.report-history { background: var(--surface-low); border-radius: var(--radius-lg); padding: 18px; }
+.rh-title { font-family: var(--font-headline); font-size: 0.9375rem; font-weight: 700; margin-bottom: 14px; }
+.rh-items { display: flex; flex-direction: column; gap: 8px; }
+.rh-item { background: var(--surface-lowest); border-radius: var(--radius-md); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
+.rh-item-left { display: flex; align-items: center; gap: 10px; }
+.rh-icon { width: 28px; height: 28px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.rh-icon.done { background: rgba(111,251,190,0.15); color: #009668; }
+.rh-icon.old  { background: var(--surface-high); color: var(--on-surface-dim); }
+.rh-name { font-size: 0.75rem; font-weight: 700; }
+.rh-date { font-size: 0.6rem; color: var(--on-surface-dim); margin-top: 1px; }
+.rh-dl { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; background: transparent; color: var(--on-primary-container); transition: background 0.15s; }
+.rh-dl:hover { background: rgba(73,124,255,0.1); }
+
+/* AI Loading overlay */
+#ai-loading {
+  display: none;
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(25,28,30,0.7); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+#ai-loading.show { display: flex; }
+.ai-loading-box { background: var(--surface-lowest); border-radius: var(--radius-lg); padding: 32px 40px; text-align: center; max-width: 400px; }
+.ai-loading-title { font-family: var(--font-headline); font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+.ai-loading-sub { font-size: 0.8125rem; color: var(--on-surface-dim); margin-bottom: 20px; }
+.ai-loading-dots { display: flex; gap: 8px; justify-content: center; }
+.ai-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--on-primary-container); animation: bounce 1.4s infinite ease-in-out both; }
+.ai-dot:nth-child(1) { animation-delay: -0.32s; }
+.ai-dot:nth-child(2) { animation-delay: -0.16s; }
+@keyframes bounce { 0%,80%,100%{transform:scale(0)}40%{transform:scale(1)} }
+.ai-response { display: none; margin-top: 16px; text-align: left; background: var(--surface-low); border-radius: var(--radius-md); padding: 14px; font-size: 0.8125rem; line-height: 1.6; color: var(--on-surface); }
+.ai-response.show { display: block; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--inverse-surface); color: white;
+  border-radius: var(--radius-md); padding: 10px 20px;
+  font-size: 0.8125rem; font-weight: 500;
+  z-index: 9998; transition: transform 0.3s ease;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast .mi { color: var(--tertiary-fixed); font-size: 16px; }
+
+/* Leaflet custom styles */
+.leaflet-container { background: #1a1f2e; }
+.custom-marker { width: 10px; height: 10px; border-radius: 50%; background: var(--on-primary-container); border: 2px solid white; box-shadow: 0 0 0 3px rgba(73,124,255,0.3); }
+
+/* Utility */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-20 { margin-bottom: 20px; }
+.mt-8  { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- ====================================================
+     AI LOADING OVERLAY
+     ==================================================== -->
+<div id="ai-loading">
+  <div class="ai-loading-box">
+    <div class="mi" style="font-size:32px;color:var(--on-primary-container);margin-bottom:12px;">psychology</div>
+    <div class="ai-loading-title">AI Analysis Running</div>
+    <div class="ai-loading-sub" id="ai-loading-sub">Analyzing survey geometry and compliance data…</div>
+    <div class="ai-loading-dots">
+      <div class="ai-dot"></div>
+      <div class="ai-dot"></div>
+      <div class="ai-dot"></div>
+    </div>
+    <div class="ai-response" id="ai-response"></div>
+    <button class="btn-primary" id="ai-close-btn" style="display:none;margin-top:16px;width:100%;justify-content:center;" onclick="closeAI()">
+      <span class="mi">check</span> Close
+    </button>
+  </div>
+</div>
+
+<!-- ====================================================
+     TOAST
+     ==================================================== -->
+<div class="toast" id="toast">
+  <span class="mi">check_circle</span>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<!-- ====================================================
+     APP SHELL
+     ==================================================== -->
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><span class="mi mi-fill" style="font-size:18px;">landscape</span></div>
+      <div>
+        <div class="brand-name">TerraView</div>
+        <div class="brand-sub">Pro</div>
+      </div>
+    </div>
+
+    <button class="nav-item active" id="nav-dashboard" onclick="showScreen('dashboard')">
+      <span class="mi">folder_open</span> Projects
+    </button>
+    <button class="nav-item" id="nav-map" onclick="showScreen('map')">
+      <span class="mi">map</span> Map Viewer
+    </button>
+    <button class="nav-item" id="nav-ingest" onclick="showScreen('ingest')">
+      <span class="mi">upload_file</span> Data Ingest
+    </button>
+    <button class="nav-item" id="nav-access" onclick="showScreen('access')">
+      <span class="mi">verified_user</span> Access Control
+    </button>
+    <button class="nav-item" id="nav-reports" onclick="showScreen('reports');if(typeof loadReportHistory==='function')loadReportHistory();">
+      <span class="mi">analytics</span> AI Reports
+    </button>
+
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-footer">
+      <div class="tier-badge" id="sidebar-tier-badge">
+        <span id="sidebar-tier-label">Loading…</span>
+        <span class="mi mi-fill" style="font-size:14px;">shield</span>
+      </div>
+      <button class="nav-item" style="margin-top:4px;">
+        <span class="mi">help_outline</span> Help
+      </button>
+      <button class="nav-item" onclick="doLogout()">
+        <span class="mi">logout</span> Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-area">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Project Dashboard</div>
+      <div class="topbar-search">
+        <span class="mi topbar-icon">search</span>
+        Search parcels, coordinates…
+      </div>
+      <span class="mi topbar-icon">notifications</span>
+      <span class="mi topbar-icon">settings</span>
+      <div id="presence-row" style="display:flex;align-items:center;gap:4px;margin-right:4px;"></div><div class="topbar-avatar" id="topbar-avatar" style="cursor:default;">??</div>
+    </div>
+
+    <!-- ================================================
+         SCREEN: DASHBOARD
+         ================================================ -->
+    <div id="screen-dashboard" class="screen active content-canvas">
+      <div class="canvas-inner">
+
+        <div class="welcome-header">
+          <div>
+            <div class="welcome-title" id="welcome-title">Welcome back.</div>
+            <div class="welcome-sub" id="welcome-sub-text">Loading project data...</div>
+          </div>
+          <div style="display:flex;gap:12px;">
+            <div class="stat-card">
+              <div class="stat-label">Survey Markers</div>
+              <div class="stat-value" id="kpi-markers">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Reports Generated</div>
+              <div class="stat-value" id="kpi-reports">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Compliance Flags</div>
+              <div class="stat-value" id="kpi-flags" style="color:var(--error);">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Quick Actions</div>
+          <div class="quick-actions">
+            <button class="quick-action-btn dark" onclick="showScreen('ingest')">
+              <div class="qa-icon white"><span class="mi">cloud_upload</span></div>
+              <div><div class="qa-name">Upload Survey</div><div class="qa-sub">DWG, DXF, GeoJSON</div></div>
+            </button>
+            <button class="quick-action-btn light" onclick="showScreen('map')">
+              <div class="qa-icon blue"><span class="mi">map</span></div>
+              <div><div class="qa-name">Open Map Viewer</div><div class="qa-sub" style="color:var(--on-surface-dim);">Live spatial data</div></div>
+            </button>
+            <button class="quick-action-btn light" onclick="showScreen('reports')">
+              <div class="qa-icon green"><span class="mi">description</span></div>
+              <div><div class="qa-name">Generate Report</div><div class="qa-sub" style="color:var(--on-surface-dim);">PDF / CSV export</div></div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Recent Projects</div>
+          <div class="projects-grid">
+
+            <div class="project-card-full" onclick="showScreen('map')">
+              <div class="project-thumb">
+                <div class="project-thumb-map"></div>
+                <svg class="project-thumb-svg" viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg">
+                  <ellipse cx="140" cy="65" rx="90" ry="45" fill="none" stroke="rgba(73,124,255,0.15)" stroke-width="1"/>
+                  <ellipse cx="140" cy="65" rx="60" ry="30" fill="none" stroke="rgba(73,124,255,0.2)" stroke-width="1"/>
+                  <polygon points="70,30 200,90 220,55 100,10" fill="rgba(73,124,255,0.07)" stroke="rgba(73,124,255,0.6)" stroke-width="1.5" stroke-linejoin="round"/>
+                  <circle cx="70" cy="30" r="3" fill="#497cff"/><circle cx="200" cy="90" r="3" fill="#497cff"/>
+                  <circle cx="220" cy="55" r="3" fill="#497cff"/><circle cx="100" cy="10" r="3" fill="#497cff"/>
+                  <text x="140" y="55" font-family="Inter" font-size="8" fill="rgba(111,251,190,0.8)" font-weight="600" text-anchor="middle">LOT 4B</text>
+                </svg>
+                <div class="project-thumb-badge">Enterprise Tier</div>
+                <div class="project-thumb-coords">34°12'05"N · 118°44'W</div>
+              </div>
+              <div class="project-info">
+                <div>
+                  <div class="project-name-full">Westbrook Subdivision</div>
+                  <div class="project-modified">Modified 2h ago by R. Sharma</div>
+                </div>
+                <button class="project-arrow"><span class="mi" style="font-size:16px;">chevron_right</span></button>
+              </div>
+            </div>
+
+            <div class="project-card-full" onclick="showScreen('map')">
+              <div class="project-thumb">
+                <div class="project-thumb-map"></div>
+                <svg class="project-thumb-svg" viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M20,120 Q80,60 150,80 Q220,100 280,40" fill="none" stroke="rgba(73,124,255,0.5)" stroke-width="1.5"/>
+                  <path d="M20,130 Q80,75 150,95 Q220,115 280,55" fill="none" stroke="rgba(73,124,255,0.3)" stroke-width="1"/>
+                  <path d="M20,110 Q80,50 150,65 Q220,85 280,28" fill="none" stroke="rgba(73,124,255,0.2)" stroke-width="1"/>
+                  <rect x="50" y="30" width="200" height="90" fill="none" stroke="rgba(111,251,190,0.4)" stroke-width="1.5" stroke-dasharray="4,3"/>
+                  <circle cx="150" cy="75" r="4" fill="var(--tertiary-fixed)"/>
+                </svg>
+                <div class="project-thumb-badge">Standard Tier</div>
+                <div class="project-thumb-coords">45°31'N · 122°40'W</div>
+              </div>
+              <div class="project-info">
+                <div>
+                  <div class="project-name-full">Ridgeline Easement Corridor</div>
+                  <div class="project-modified">Modified Yesterday by J. Chen</div>
+                </div>
+                <button class="project-arrow"><span class="mi" style="font-size:16px;">chevron_right</span></button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="processing-queue">
+          <div class="queue-header">
+            <div class="section-label" style="margin-bottom:0;">Processing Queue</div>
+            <div style="display:flex;align-items:center;gap:6px;"><div class="queue-dot"></div><span style="font-size:0.6875rem;color:var(--on-surface-dim);">BullMQ · Redis Active</span></div>
+          </div>
+          <div class="queue-item">
+            <div class="queue-item-name"><span>Oakhaven_Plot_v2.dwg</span><span class="queue-pct">82%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:82%;"></div></div>
+            <div style="font-size:0.6rem;color:var(--on-surface-dim);margin-top:4px;font-style:italic;">Parsing vector layers → ODA Converter</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;opacity:0.6;">
+            <span class="mi" style="font-size:16px;color:#009668;">check_circle</span>
+            <span style="font-size:0.75rem;font-weight:500;">Topography_Lidar_Scan.las — Complete</span>
+          </div>
+        </div>
+
+        <div class="ai-alert">
+          <div class="ai-alert-icon"><span class="mi" style="font-size:24px;color:var(--tertiary-fixed);">psychology</span></div>
+          <div style="flex:1;">
+            <div class="ai-alert-tag"><span class="mi" style="font-size:10px;">warning</span> AI Compliance Alert</div>
+            <div class="ai-alert-title">Detected potential zoning encroachment on parcel boundary B-104</div>
+            <div class="ai-alert-sub">Regulation 42.1-A requires 15ft setback · current plot shows 12.4ft · immediate adjustment recommended</div>
+          </div>
+          <button class="btn-success" onclick="showScreen('reports')">Review Violation</button>
+          <div class="ai-alert-glow"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================================================
+         SCREEN: MAP VIEWER
+         ================================================ -->
+    <div id="screen-map" class="screen" style="position:relative;overflow:hidden;">
+
+      <!-- Leaflet Map -->
+      <div id="map"></div>
+
+      <!-- 2D/3D Toggle -->
+      <div class="map-2d3d-toggle">
+        <button class="dim-btn active" id="btn-2d" onclick="setDim('2d')">2D</button>
+        <button class="dim-btn" id="btn-3d" onclick="setDim('3d')">3D</button>
+      </div>
+
+      <!-- Floating Toolbar -->
+      <div class="map-floating-toolbar">
+        <button class="tool-btn active" title="Select" onclick="setTool(this)"><span class="mi">near_me</span></button>
+        <button class="tool-btn" title="Pan" onclick="setTool(this)"><span class="mi">pan_tool</span></button>
+        <button class="tool-btn" title="Measure" onclick="setTool(this)"><span class="mi">straighten</span></button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" title="Annotate" onclick="setTool(this)"><span class="mi">edit_note</span></button>
+        <button class="tool-btn" title="Place Marker" onclick="addDemoMarker()"><span class="mi">location_on</span></button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" title="3D View" onclick="showScreen('map');setDim('3d')"><span class="mi">view_in_ar</span></button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" title="AI Insight" onclick="runAIInsight()"><span class="mi" style="color:var(--on-primary-container);">psychology</span></button>
+      </div>
+
+      <!-- Layer Panel -->
+      <div class="map-layer-panel">
+        <button class="layer-btn active" title="Vector" onclick="toggleLayer(this)"><span class="mi">map</span></button>
+        <button class="layer-btn" title="Satellite" onclick="toggleLayer(this)"><span class="mi">satellite_alt</span></button>
+        <div class="layer-sep"></div>
+        <button class="layer-btn" title="Property Lines" onclick="toggleLayer(this)"><span class="mi">grid_4x4</span></button>
+        <button class="layer-btn" title="Topography" onclick="toggleLayer(this)"><span class="mi">reorder</span></button>
+        <button class="layer-btn" title="Utilities" onclick="toggleLayer(this)"><span class="mi">bolt</span></button>
+        <div class="layer-sep"></div>
+        <button class="layer-btn" title="AI Overlays" onclick="toggleLayer(this)"><span class="mi">psychology</span></button>
+      </div>
+
+      <!-- Collaboration toggle -->
+      <button class="collab-toggle-btn" id="collab-toggle" onclick="toggleCollab()" title="Collaboration">
+        <span class="mi">group</span>
+      </button>
+
+      <!-- Collaboration Panel -->
+      <div class="map-collab-panel" id="collab-panel">
+        <div class="collab-header">
+          <div>
+            <div class="collab-title">Collaboration</div>
+            <div class="collab-tabs">
+              <button class="collab-tab active">Activity</button>
+              <button class="collab-tab">@Mentions</button>
+            </div>
+          </div>
+          <span class="mi" style="cursor:pointer;color:var(--on-surface-dim);" onclick="toggleCollab()">close</span>
+        </div>
+        <div class="collab-body">
+          <div class="comment-item">
+            <div class="comment-avatar" style="background:#497cff;">RS</div>
+            <div class="comment-body">
+              <div class="comment-name">Ravi Sharma</div>
+              <div class="comment-text">Creek setback needs re-measurement per county memo. See eastern boundary.</div>
+              <div class="comment-coord"><span class="mi" style="font-size:12px;">location_on</span>34.201°N, 118.738°W</div>
+              <div class="comment-time">2h ago</div>
+            </div>
+          </div>
+          <div class="comment-item">
+            <div class="comment-avatar" style="background:#0f8a56;">PM</div>
+            <div class="comment-body">
+              <div class="comment-name">Priya Mehta (Client)</div>
+              <div class="comment-text">Will the buildable area change significantly after the setback adjustment?</div>
+              <div class="comment-time">1h ago</div>
+            </div>
+          </div>
+          <div class="comment-item">
+            <div class="comment-avatar" style="background:#9b59b6;">JC</div>
+            <div class="comment-body">
+              <div class="comment-name">James Chen</div>
+              <div class="comment-text">AI flagged slope > 25° near NE corner. Recommend structural assessment before grading.</div>
+              <div class="comment-coord"><span class="mi" style="font-size:12px;">location_on</span>34.206°N, 118.741°W</div>
+              <div class="comment-time">45m ago</div>
+            </div>
+          </div>
+        </div>
+        <div class="comment-input-wrap">
+          <textarea class="comment-input" placeholder="Write a comment or @mention…" id="comment-text"></textarea>
+          <button class="btn-primary comment-send" onclick="postComment()"><span class="mi">send</span> Post Comment</button>
+        </div>
+      </div>
+
+      <!-- HUD -->
+      <div class="map-hud">
+        <div class="hud-title">Measurement HUD</div>
+        <div class="hud-row"><span class="hud-key">Total Area</span><span class="hud-val" id="hud-area">2.41 ac</span></div>
+        <div class="hud-row"><span class="hud-key">Perimeter</span><span class="hud-val">1,247 ft</span></div>
+        <div class="hud-row"><span class="hud-key">Elevation Δ</span><span class="hud-val">34.7 ft</span></div>
+        <div class="hud-row"><span class="hud-key">Bearing</span><span class="hud-val">S 12°34'W</span></div>
+        <div class="hud-row"><span class="hud-key">Parcel</span><span class="hud-val">APN 4821-008</span></div>
+      </div>
+
+      <!-- Coord Bar -->
+      <div class="map-coord-bar">
+        <div class="coord">LAT <span id="coord-lat">34°12'05.2"N</span></div>
+        <div class="coord">LON <span id="coord-lon">118°44'18.9"W</span></div>
+        <div class="coord">ELEV <span>312 m</span></div>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="map-zoom-ctrl">
+        <button class="zoom-btn" onclick="mapZoom(1)">+</button>
+        <button class="zoom-btn" onclick="mapZoom(-1)">−</button>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="map-status-bar">
+        <div style="display:flex;align-items:center;gap:20px;">
+          <div class="status-live"><div class="live-dot"></div>Live: Connected</div>
+          <span style="color:var(--on-surface-dim);">Scale 1:5000</span>
+          <span style="color:var(--on-surface-dim);">EPSG:4326 · WGS84</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <span style="font-size:0.6875rem;font-weight:600;">Ping: 24ms</span>
+          <span style="font-size:0.6875rem;font-weight:700;color:var(--on-primary-container);text-transform:uppercase;letter-spacing:0.06em;">Professional Tier License</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================================================
+         SCREEN: DATA INGESTION WIZARD
+         ================================================ -->
+    <div id="screen-ingest" class="screen content-canvas">
+      <div class="canvas-inner">
+
+        <div style="margin-bottom:24px;">
+          <h2 style="font-family:var(--font-headline);font-size:1.5rem;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px;">Ingest Survey Data</h2>
+          <p style="font-size:0.8125rem;color:var(--on-surface-dim);">High-precision pipeline: transform raw geospatial files into optimized 2D/3D survey layers.</p>
+        </div>
+
+        <div class="wizard-steps">
+          <div class="wizard-step"><div class="step-bar done"></div><div class="step-name done">Step 01: Upload</div></div>
+          <div class="wizard-step"><div class="step-bar done"></div><div class="step-name done">Step 02: Metadata</div></div>
+          <div class="wizard-step"><div class="step-bar todo" id="step3-bar"></div><div class="step-name todo" id="step3-name">Step 03: Processing</div></div>
+          <div class="wizard-step"><div class="step-bar todo" id="step4-bar"></div><div class="step-name todo" id="step4-name">Step 04: Preview</div></div>
+        </div>
+
+        <div class="ingest-grid">
+          <div style="display:flex;flex-direction:column;gap:20px;">
+
+            <div class="card" style="padding:24px;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+                <span class="mi" style="color:var(--on-primary-container);">upload_file</span>
+                <span style="font-family:var(--font-headline);font-size:1rem;font-weight:700;">File Selection</span>
+              </div>
+              <!-- Hidden real file input -->
+              <input type="file" id="real-file-input" style="display:none;"
+                accept=".kml,.kmz,.geojson,.json,.dxf,.dwg,.las,.laz,.shp,.pdf,.tif,.tiff"
+                onchange="handleFileSelected(this)"/>
+
+              <div class="upload-drop" id="upload-drop-zone"
+                onclick="document.getElementById('real-file-input').click()"
+                ondragover="event.preventDefault();this.classList.add('drag-over')"
+                ondragleave="this.classList.remove('drag-over')"
+                ondrop="handleFileDrop(event)">
+                <span class="mi" id="upload-icon">cloud_upload</span>
+                <div class="upload-drop-title" id="upload-drop-title">Drag & Drop Geospatial Assets</div>
+                <div class="upload-drop-sub" id="upload-drop-sub">KML, DWG, DXF, GeoJSON, Shapefile, LAS · max 200MB</div>
+                <button class="btn-primary" id="upload-browse-btn"
+                  onclick="event.stopPropagation();document.getElementById('real-file-input').click()">
+                  <span class="mi">folder_open</span> Browse Files
+                </button>
+              </div>
+
+              <!-- Upload progress bar (hidden until upload starts) -->
+              <div id="upload-progress-wrap" style="display:none;margin-top:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span id="upload-progress-name" style="font-size:0.75rem;font-weight:600;"></span>
+                  <span id="upload-progress-pct" style="font-size:0.75rem;color:var(--on-surface-dim);">0%</span>
+                </div>
+                <div class="progress-bar" style="height:5px;">
+                  <div class="progress-fill" id="upload-progress-fill" style="width:0%;transition:width 0.3s;"></div>
+                </div>
+                <div id="upload-status-msg" style="font-size:0.6875rem;color:var(--on-surface-dim);margin-top:4px;font-style:italic;"></div>
+              </div>
+              <div id="upload-progress-wrap" style="display:none;margin-top:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <span id="upload-progress-name" style="font-size:0.75rem;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+                  <span id="upload-progress-pct" style="font-size:0.75rem;color:var(--on-surface-dim);">0%</span>
+                </div>
+                <div class="progress-bar" style="height:5px;"><div class="progress-fill" id="upload-progress-fill" style="width:0%;transition:width 0.3s;"></div></div>
+                <div id="upload-status-msg" style="font-size:0.6875rem;color:var(--on-surface-dim);margin-top:4px;font-style:italic;"></div>
+              </div>
+              <div class="uploaded-file">
+                <div class="uploaded-file-info">
+                  <span class="mi" style="color:var(--on-surface-dim);">architecture</span>
+                  <div>
+                    <div class="uploaded-file-name">SITE_SURVEY_ALPHA_2024.dwg</div>
+                    <div class="uploaded-file-meta">CAD Data · 142.4 MB</div>
+                  </div>
+                </div>
+                <span class="mi" style="color:var(--error);cursor:pointer;opacity:0.7;">delete_outline</span>
+              </div>
+            </div>
+
+            <div class="card" style="padding:24px;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+                <span class="mi" style="color:var(--on-primary-container);">pin_drop</span>
+                <span style="font-family:var(--font-headline);font-size:1rem;font-weight:700;">Coordinate System & Metadata</span>
+              </div>
+              <div class="meta-grid">
+                <div class="meta-field">
+                  <label class="meta-label">Coordinate Reference System</label>
+                  <select class="meta-select">
+                    <option>EPSG:4326 — WGS 84 (Global)</option>
+                    <option>EPSG:3857 — Web Mercator</option>
+                    <option>EPSG:32631 — UTM Zone 31N</option>
+                    <option>NAD83 / California Zone 5</option>
+                  </select>
+                </div>
+                <div class="meta-field">
+                  <label class="meta-label">Project Name</label>
+                  <input class="meta-input" type="text" placeholder="e.g. Northeast Ridge Survey" value="Westbrook Subdivision"/>
+                </div>
+                <div class="meta-field">
+                  <label class="meta-label">Survey Date</label>
+                  <input class="meta-input" type="date" value="2026-04-03"/>
+                </div>
+                <div class="meta-field">
+                  <label class="meta-label">Classification</label>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                    <div class="chip chip-sel">Topographic</div>
+                    <div class="chip chip-unsel" onclick="selectClassification(this)">As-Built</div>
+                    <div class="chip chip-unsel" onclick="selectClassification(this)">Boundary</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Pipeline Terminal -->
+          <div>
+            <div class="pipeline-terminal">
+              <div class="pipeline-status">
+                <span class="pipeline-label">Active Pipeline v4.2</span>
+                <div class="pipeline-live">
+                  <div class="queue-dot"></div>
+                  Processing…
+                </div>
+              </div>
+              <div class="pipeline-steps" id="pipeline-steps-list">
+                <div class="pipeline-step" id="pipe-step-upload">
+                  <div class="pipeline-step-icon" id="pipe-icon-upload"><span class="mi" style="color:rgba(255,255,255,0.2);">radio_button_unchecked</span></div>
+                  <div class="pipeline-step-info">
+                    <div class="pipeline-step-name">Upload Raw Assets</div>
+                    <div class="pipeline-step-detail" id="pipe-detail-upload">Waiting for file...</div>
+                  </div>
+                </div>
+                <div class="pipeline-step-connector"></div>
+                <div class="pipeline-step" id="pipe-step-parse">
+                  <div class="pipeline-step-icon" id="pipe-icon-parse"><span class="mi" style="color:rgba(255,255,255,0.2);">radio_button_unchecked</span></div>
+                  <div class="pipeline-step-info">
+                    <div class="pipeline-step-name">Parsing Geometry (ODA)</div>
+                    <div class="pipeline-step-detail" id="pipe-detail-parse">Waiting for file...</div>
+                  </div>
+                </div>
+                <div class="pipeline-step-connector"></div>
+                <div class="pipeline-step" id="crs-step">
+                  <div class="pipeline-step-icon" id="pipe-icon-crs"><span class="mi" style="color:rgba(255,255,255,0.2);">radio_button_unchecked</span></div>
+                  <div class="pipeline-step-info">
+                    <div class="pipeline-step-name">CRS Reprojection</div>
+                    <div class="pipeline-step-detail" id="pipe-detail-crs">Waiting...</div>
+                  </div>
+                </div>
+                <div class="pipeline-step-connector"></div>
+                <div class="pipeline-step" id="tile-step">
+                  <div class="pipeline-step-icon" id="pipe-icon-tile"><span class="mi" style="color:rgba(255,255,255,0.2);">radio_button_unchecked</span></div>
+                  <div class="pipeline-step-info">
+                    <div class="pipeline-step-name">Tile Generation</div>
+                    <div class="pipeline-step-detail" id="pipe-detail-tile">Pending</div>
+                  </div>
+                </div>
+              </div>
+              <div class="terminal-log">
+                <div class="log-line">[14:22:01] INITIALIZING PIPELINE_V4.2</div>
+                <div class="log-line">[14:22:03] STREAMING: SITE_SURVEY_ALPHA_2024.dwg</div>
+                <div class="log-line">[14:22:45] ODA_PARSER: LAYER 'CONTOURS_HIGH' → 1,841 pts</div>
+                <div class="log-line">[14:22:46] ODA_PARSER: LAYER 'VEGETATION_POINTS' → 392 pts</div>
+                <div class="log-line active">[14:23:10] CRS_REPROJECT: COMPUTING TRANSFORM MATRIX...</div>
+                <div class="log-line active">[14:23:11] VALIDATING WGS84 COORDINATE BOUNDS</div>
+                <div class="log-line active log-cursor">_</div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:flex-start;">
+              <span class="mi" style="color:var(--on-primary-container);font-size:16px;">info</span>
+              <div>
+                <div style="font-size:0.75rem;font-weight:600;margin-bottom:2px;">Processing Times</div>
+                <div style="font-size:0.6875rem;color:var(--on-surface-dim);line-height:1.5;">High-density DWG files may take up to 5 minutes to generate 3D WebGL tiles via Cesium.js renderer.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-footer">
+          <button class="btn-secondary"><span class="mi" style="font-size:16px;">arrow_back</span> Back</button>
+          <div style="display:flex;gap:10px;">
+            <button class="btn-secondary">Cancel</button>
+            <button class="btn-primary" onclick="advanceWizard()"><span class="mi">arrow_forward</span> Next Step</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================================================
+         SCREEN: ACCESS CONTROL
+         ================================================ -->
+    <div id="screen-access" class="screen content-canvas">
+      <div class="canvas-inner">
+
+        <div class="access-header">
+          <div>
+            <div class="access-tag"><span class="mi" style="font-size:10px;">verified_user</span> Privacy-First Architecture</div>
+            <div class="access-title">Access & Privacy Control</div>
+            <div class="access-sub">Manage granular permissions across the 5-tier ecosystem. All data redacted by default until tier verification.</div>
+          </div>
+          <div class="shield-badge">
+            <span class="mi mi-fill" style="font-size:24px;color:#009668;">security</span>
+            <div>
+              <div class="shield-val">98.4% Shielded</div>
+              <div class="shield-label">Active Redaction</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="access-grid">
+          <div style="display:flex;flex-direction:column;gap:20px;">
+
+            <div class="stakeholder-table">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px 12px;">
+                <span style="font-family:var(--font-headline);font-size:0.9rem;font-weight:700;">Stakeholder Directory</span>
+                <button class="btn-primary" style="font-size:0.6875rem;padding:7px 14px;"><span class="mi" style="font-size:14px;">person_add</span> Invite Stakeholder</button>
+              </div>
+              <div class="table-header">
+                <div class="th">Stakeholder</div>
+                <div class="th">Access Tier</div>
+                <div class="th">Project</div>
+                <div></div>
+              </div>
+              <div class="table-body">
+                <div class="table-row">
+                  <div class="stakeholder-info"><div class="sh-avatar" style="background:#191c1e;">MT</div><div><div class="sh-name">Marcus Thorne</div><div class="sh-email">m.thorne@apex-lands.com</div></div></div>
+                  <div><span class="tier-pill tier-owner">Owner</span></div>
+                  <div style="font-size:0.75rem;color:var(--on-surface-dim);">North Basin Survey</div>
+                  <button class="more-btn"><span class="mi" style="font-size:16px;">more_vert</span></button>
+                </div>
+                <div class="table-row">
+                  <div class="stakeholder-info"><div class="sh-avatar" style="background:#497cff;">SJ</div><div><div class="sh-name">Sarah Jenkins</div><div class="sh-email">s.jenkins@terra-env.io</div></div></div>
+                  <div><span class="tier-pill tier-pro">Professional</span></div>
+                  <div style="font-size:0.75rem;color:var(--on-surface-dim);">Central Park Redevelopment</div>
+                  <button class="more-btn"><span class="mi" style="font-size:16px;">more_vert</span></button>
+                </div>
+                <div class="table-row">
+                  <div class="stakeholder-info"><div class="sh-avatar" style="background:#0f8a56;">CP</div><div><div class="sh-name">City Planning Dept.</div><div class="sh-email">regulatory@city.gov</div></div></div>
+                  <div><span class="tier-pill tier-reg">Regulatory</span></div>
+                  <div style="font-size:0.75rem;color:var(--on-surface-dim);">North Basin Survey</div>
+                  <button class="more-btn"><span class="mi" style="font-size:16px;">more_vert</span></button>
+                </div>
+                <div class="table-row">
+                  <div class="stakeholder-info"><div class="sh-avatar" style="background:#9b59b6;">AM</div><div><div class="sh-name">Apex Marketing</div><div class="sh-email">team@apex-mkt.com</div></div></div>
+                  <div><span class="tier-pill tier-portfolio">Portfolio</span></div>
+                  <div style="font-size:0.75rem;color:var(--on-surface-dim);">Westbrook Subdivision</div>
+                  <button class="more-btn"><span class="mi" style="font-size:16px;">more_vert</span></button>
+                </div>
+                <div class="table-row">
+                  <div class="stakeholder-info"><div class="sh-avatar" style="background:#95a5a6;">DP</div><div><div class="sh-name">Demo Prospect</div><div class="sh-email">prospect@client.io</div></div></div>
+                  <div><span class="tier-pill tier-demo">Demo</span></div>
+                  <div style="font-size:0.75rem;color:var(--on-surface-dim);">Synthetic Data Only</div>
+                  <button class="more-btn"><span class="mi" style="font-size:16px;">more_vert</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="audit-log">
+              <div class="audit-title">Geospatial Audit Trail</div>
+              <div class="audit-sub">Blockchain-verified access logs for high-precision data</div>
+              <div class="audit-entries">
+                <div class="audit-entry">
+                  <div class="audit-icon view"><span class="mi" style="font-size:16px;">visibility</span></div>
+                  <div class="audit-info">
+                    <div class="audit-name">City Planning Dept.</div>
+                    <div class="audit-desc">Accessed North Basin Survey high-res point cloud · <span class="audit-hash">TX_8829A2...</span></div>
+                  </div>
+                  <div class="audit-time">2m ago</div>
+                </div>
+                <div class="audit-entry">
+                  <div class="audit-icon edit"><span class="mi" style="font-size:16px;">edit</span></div>
+                  <div class="audit-info">
+                    <div class="audit-name">Sarah Jenkins</div>
+                    <div class="audit-desc">Modified Boundary Contours on "Central Park" · precision override requested</div>
+                  </div>
+                  <div class="audit-time">42m ago</div>
+                </div>
+                <div class="audit-entry">
+                  <div class="audit-icon block"><span class="mi" style="font-size:16px;">block</span></div>
+                  <div class="audit-info">
+                    <div class="audit-name">Unauthorized IP (45.2.x.x)</div>
+                    <div class="audit-desc">Access blocked — identity mismatch on Demo Tier · Topographic Overlay protected</div>
+                  </div>
+                  <div class="audit-time">1h ago</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Right Column -->
+          <div class="access-right-col">
+
+            <div class="tier-legend">
+              <div class="tier-legend-title">Tier Hierarchy Legend</div>
+              <div class="tier-item"><div class="tier-stripe" style="background:white;"></div><div><div class="tier-item-name">Owner</div><div class="tier-item-desc">Unrestricted data access, billing control, global encryption keys.</div></div></div>
+              <div class="tier-item"><div class="tier-stripe" style="background:#497cff;"></div><div><div class="tier-item-name" style="color:#497cff;">Professional</div><div class="tier-item-desc">High-precision vector editing, export rights, point-cloud access.</div></div></div>
+              <div class="tier-item"><div class="tier-stripe" style="background:var(--tertiary-fixed);"></div><div><div class="tier-item-name" style="color:var(--tertiary-fixed);">Regulatory</div><div class="tier-item-desc">Read-only, mandatory audit trail, compliance reporting only.</div></div></div>
+              <div class="tier-item"><div class="tier-stripe" style="background:#95a5a6;"></div><div><div class="tier-item-name" style="color:#95a5a6;">Portfolio</div><div class="tier-item-desc">Watermarked visuals, redacted coordinates, no precise measurements.</div></div></div>
+              <div class="tier-item" style="margin-bottom:0;"><div class="tier-stripe" style="background:#555;"></div><div><div class="tier-item-name" style="color:#888;">Demo</div><div class="tier-item-desc">Synthetic data only, 24h window, no export capabilities.</div></div></div>
+            </div>
+
+            <div class="invite-form">
+              <div style="font-family:var(--font-headline);font-size:0.9rem;font-weight:700;margin-bottom:14px;">Grant Access</div>
+              <div class="form-field"><label class="form-label">Email Address</label><input class="form-input" type="email" placeholder="partner@firm.com"/></div>
+              <div class="form-field"><label class="form-label">Access Tier</label><select class="form-select"><option>Select Tier…</option><option>Professional</option><option>Regulatory</option><option>Portfolio</option><option>Demo</option></select></div>
+              <div class="form-field"><label class="form-label">Project</label><select class="form-select"><option>All Projects</option><option>North Basin Survey</option><option>Westbrook Subdivision</option></select></div>
+              <button class="btn-primary w-full" style="justify-content:center;" onclick="showToast('Encrypted invitation sent!')"><span class="mi">send</span> Send Encrypted Invitation</button>
+            </div>
+
+            <div class="redaction-engine">
+              <div class="re-title"><span class="mi" style="color:var(--on-primary-container);font-size:18px;">lens_blur</span> Data Redaction Engine</div>
+              <div class="re-row">
+                <div><div class="re-name">Auto-Blur PII</div><div class="re-sub">Blur faces/plates in map imagery</div></div>
+                <div class="toggle on" onclick="toggleSwitch(this)"></div>
+              </div>
+              <div class="re-row">
+                <div><div class="re-name">Coordinate Fuzzing</div><div class="re-sub">±5m jitter for Demo tier users</div></div>
+                <div class="toggle on" onclick="toggleSwitch(this)"></div>
+              </div>
+              <div class="re-row" style="margin-bottom:0;">
+                <div><div class="re-name">Watermark Overlay</div><div class="re-sub">Applied to Portfolio exports</div></div>
+                <div class="toggle on" onclick="toggleSwitch(this)"></div>
+              </div>
+              <div class="precision-bar">
+                <div class="meta-label">Global Precision Cap</div>
+                <div class="precision-track"><div class="precision-fill"></div></div>
+                <div class="precision-labels"><span>SURVEY (0.1mm)</span><span>CM (75%)</span><span>ROUGH (1m)</span></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================================================
+         SCREEN: AI REPORTS
+         ================================================ -->
+    <div id="screen-reports" class="screen content-canvas">
+      <div class="canvas-inner">
+
+        <div class="reports-header">
+          <div>
+            <div class="reports-tag">AI Analysis Dashboard</div>
+            <div class="reports-title">Survey Intelligence & Reporting</div>
+            <div class="reports-sub">Automated compliance checking, AI narrative generation, and one-click PDF export.</div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn-secondary"><span class="mi" style="font-size:16px;">refresh</span> Re-sync</button>
+            <button class="btn-primary" onclick="generateReport()"><span class="mi">add</span> New Report</button>
+          </div>
+        </div>
+
+        <div class="reports-bento">
+
+          <!-- Compliance Checker -->
+          <div class="card" style="padding:22px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:38px;height:38px;background:rgba(73,124,255,0.1);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;color:var(--on-primary-container);"><span class="mi">gavel</span></div>
+                <div>
+                  <div style="font-family:var(--font-headline);font-size:0.9375rem;font-weight:700;">Compliance Checker</div>
+                  <div style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--on-surface-dim);">Zoning & Setback Analysis</div>
+                </div>
+              </div>
+              <select class="meta-select" style="width:auto;padding:6px 10px;font-size:0.75rem;">
+                <option>Westbrook — Lot 4B</option>
+                <option>Ridgeline Easement</option>
+              </select>
+            </div>
+
+            <div class="compliance-item">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="comp-icon pass"><span class="mi mi-fill" style="font-size:16px;">check_circle</span></div>
+                <div><div class="comp-name">Frontage Setback (25ft)</div><div class="comp-detail">Detected: 26.2ft from road boundary</div></div>
+              </div>
+              <span class="comp-badge pass">Compliant</span>
+            </div>
+            <div class="compliance-item" style="border-left:3px solid var(--error);padding-left:11px;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="comp-icon warn"><span class="mi" style="font-size:16px;">warning</span></div>
+                <div><div class="comp-name">Creek Easement Buffer</div><div class="comp-detail">Required 15ft · Current: 12.4ft offset</div></div>
+              </div>
+              <span class="comp-badge warn">Warning</span>
+            </div>
+            <div class="compliance-item">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="comp-icon pass"><span class="mi mi-fill" style="font-size:16px;">check_circle</span></div>
+                <div><div class="comp-name">Max Structure Height</div><div class="comp-detail">Zone max 40ft · Proposed: 28ft</div></div>
+              </div>
+              <span class="comp-badge pass">Compliant</span>
+            </div>
+            <div class="compliance-item" style="opacity:0.65;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="comp-icon todo"><span class="mi" style="font-size:16px;">radio_button_unchecked</span></div>
+                <div><div class="comp-name">Slope Restriction (&lt;30°)</div><div class="comp-detail">Pending soil density upload</div></div>
+              </div>
+              <span class="comp-badge todo" onclick="runAICompliance()">Run Check</span>
+            </div>
+
+            <button class="btn-primary w-full" style="justify-content:center;margin-top:16px;" onclick="runAICompliance()">
+              <span class="mi">psychology</span> Run Full AI Audit
+            </button>
+          </div>
+
+          <!-- AI Summary -->
+          <div class="ai-summary-box">
+            <div class="ai-summary-header">
+              <span class="mi ai-summary-icon">psychology</span>
+              <div class="ai-summary-title">AI Technical Summary</div>
+            </div>
+            <p class="ai-summary-text" id="ai-summary-text">
+              "The survey of Lot 4B reveals a 3.4% northern gradient with stable shale substrate. The proposed structure footprint is viable, though the eastern creek easement requires a 2.6ft offset adjustment to meet county regulations. Terrain optimal for gravity-fed drainage. No environmental protection conflicts detected in buffer zone."
+            </p>
+            <div class="ai-summary-actions">
+              <span class="ai-tag">Client-Ready Language</span>
+              <button class="ai-edit-btn" onclick="regenerateSummary()"><span class="mi" style="font-size:14px;">refresh</span> Regenerate</button>
+            </div>
+            <div class="ai-summary-glow"></div>
+          </div>
+
+        </div>
+
+        <!-- Charts + Stats -->
+        <div style="background:var(--surface-low);border-radius:var(--radius-lg);padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <div>
+              <div style="font-family:var(--font-headline);font-size:0.9375rem;font-weight:700;">Survey Data Distribution</div>
+              <div style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--on-surface-dim);">Elevation Variance & Area Metrics</div>
+            </div>
+            <div style="display:flex;gap:4px;background:var(--surface-lowest);padding:3px;border-radius:var(--radius-md);">
+              <button class="dim-btn active" onclick="this.parentNode.querySelectorAll('.dim-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Elevation</button>
+              <button class="dim-btn" onclick="this.parentNode.querySelectorAll('.dim-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Slope</button>
+              <button class="dim-btn" onclick="this.parentNode.querySelectorAll('.dim-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Contours</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 200px;gap:16px;">
+            <div class="chart-area">
+              <div class="chart-bar-wrap"><div class="chart-bar" style="height:65%;"><div class="chart-bar-fill" style="height:65%;"></div></div><div class="chart-bar-label">Zone A</div></div>
+              <div class="chart-bar-wrap"><div class="chart-bar" style="height:80%;"><div class="chart-bar-fill" style="height:80%;opacity:0.8;"></div></div><div class="chart-bar-label">Zone B</div></div>
+              <div class="chart-bar-wrap"><div class="chart-bar" style="height:45%;"><div class="chart-bar-fill" style="height:45%;opacity:0.6;"></div></div><div class="chart-bar-label">Zone C</div></div>
+              <div class="chart-bar-wrap"><div class="chart-bar" style="height:100%;"><div class="chart-bar-fill" style="height:100%;"></div></div><div class="chart-bar-label">Zone D</div></div>
+              <div class="chart-bar-wrap"><div class="chart-bar" style="height:72%;"><div class="chart-bar-fill" style="height:72%;opacity:0.75;"></div></div><div class="chart-bar-label">Zone E</div></div>
+              <div class="chart-bar-wrap"><div class="chart-bar" style="height:58%;"><div class="chart-bar-fill" style="height:58%;opacity:0.65;"></div></div><div class="chart-bar-label">Zone F</div></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="chart-stat"><div class="stat-label">Build Area</div><div style="font-family:var(--font-headline);font-size:1.2rem;font-weight:700;">12,450 <span style="font-size:0.75rem;font-weight:400;color:var(--on-surface-dim);">sq.ft</span></div></div>
+              <div class="chart-stat"><div class="stat-label">Max Elevation</div><div style="font-family:var(--font-headline);font-size:1.2rem;font-weight:700;color:var(--on-primary-container);">342.8 <span style="font-size:0.75rem;font-weight:400;color:var(--on-surface-dim);">m</span></div></div>
+              <div class="chart-stat"><div class="stat-label">Avg Slope</div><div style="font-family:var(--font-headline);font-size:1.2rem;font-weight:700;color:#009668;">4.2 <span style="font-size:0.75rem;font-weight:400;color:var(--on-surface-dim);">%</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Report Gen + History -->
+        <div class="reports-bento-2">
+          <div class="report-gen">
+            <div class="report-gen-header">
+              <div class="report-gen-icon"><span class="mi" style="font-size:20px;">picture_as_pdf</span></div>
+              <div><div class="report-gen-title">Report Generator</div><div class="report-gen-sub">Customize export parameters</div></div>
+            </div>
+            <div style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--on-surface-dim);margin-bottom:10px;">Included Sections</div>
+            <div class="checkboxes" id="checkboxes">
+              <div class="cb-row" onclick="toggleCB(this)"><div class="cb-box checked"><span class="mi">check</span></div><span class="cb-label">High-Res Aerial Images</span></div>
+              <div class="cb-row" onclick="toggleCB(this)"><div class="cb-box checked"><span class="mi">check</span></div><span class="cb-label">Boundary Measurements</span></div>
+              <div class="cb-row" onclick="toggleCB(this)"><div class="cb-box checked"><span class="mi">check</span></div><span class="cb-label">AI Narrative Summary</span></div>
+              <div class="cb-row" onclick="toggleCB(this)"><div class="cb-box"><span class="mi" style="display:none;">check</span></div><span class="cb-label">Full Regulatory Audit Log</span></div>
+              <div class="cb-row" onclick="toggleCB(this)"><div class="cb-box"><span class="mi" style="display:none;">check</span></div><span class="cb-label">Raw CAD Export Attachments</span></div>
+            </div>
+            <div style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--on-surface-dim);margin-bottom:10px;">Format</div>
+            <div class="format-btns">
+              <button class="format-btn active" id="fmt-pdf" onclick="selectFormat('pdf')"><span class="mi">description</span><span class="format-btn-label">PDF Document</span></button>
+              <button class="format-btn" id="fmt-csv" onclick="selectFormat('csv')"><span class="mi">table_chart</span><span class="format-btn-label">CSV Dataset</span></button>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label class="meta-label" style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--on-surface-dim);display:block;margin-bottom:6px;">Recipients</label>
+              <input class="meta-input" type="text" placeholder="client@firm.com, manager@terra.view"/>
+            </div>
+            <button class="btn-primary w-full" style="justify-content:center;" onclick="generateReport()">
+              <span class="mi">download</span> Generate & Export Report
+            </button>
+          </div>
+
+          <div class="report-history">
+            <div class="rh-title">Report History</div>
+            <div class="rh-items" id="report-history-list">
+              <div style="text-align:center;padding:20px;font-size:0.75rem;color:var(--on-surface-dim);">
+                <span class="mi" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.3;">history</span>
+                Loading reports...
+              </div>
+            </div>
+            <button style="width:100%;margin-top:12px;padding:8px;font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--on-surface-dim);background:none;border:none;cursor:pointer;" onclick="loadReportHistory()">Refresh</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end main-area -->
+</div><!-- end app-shell -->
+
+<script>
+// ================================================================
+// NAVIGATION
+// ================================================================
+const screenTitles = {
+  dashboard: 'Project Dashboard',
+  map:       'Map Viewer — Westbrook Lot 4B',
+  ingest:    'Data Ingestion Wizard',
+  access:    'Access & Privacy Control',
+  reports:   'AI Reports & Analysis'
+};
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  document.getElementById('topbar-title').textContent = screenTitles[name];
+
+  if (name === 'map' && !window.mapInitialized) {
+    initMap();
+  }
+}
+
+// ================================================================
+// TOAST
+// ================================================================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ================================================================
+// AI LOADING
+// ================================================================
+const aiResponses = {
+  insight: "Lot 4B analysis complete: The eastern boundary shows a 12° slope gradient exceeding standard grading thresholds. The creek easement buffer at 12.4ft is 2.6ft short of the county-mandated 15ft requirement under Regulation 42.1-A. Recommend immediate boundary adjustment before permit submission. Buildable area impact estimated at 1,840 sq.ft (~18% reduction). All other compliance metrics within acceptable tolerances.",
+  compliance: "Full AI Audit Complete for Westbrook Lot 4B:\n\n✓ Frontage Setback: 26.2ft (required 25ft) — PASS\n⚠ Creek Easement: 12.4ft (required 15ft) — FAIL: 2.6ft deficit\n✓ Structure Height: 28ft proposed vs 40ft max — PASS\n✓ Slope Analysis: Max 12° detected, threshold 30° — PASS\n✓ Impervious Surface: 28% of lot (max 40%) — PASS\n\nRecommendation: Adjust eastern boundary 2.6ft westward. Estimated cost impact: $4,200 in site regrading.",
+  summary: "Survey data for Lot 4B, Westbrook Subdivision reveals stable geological conditions with shale bedrock at 3.2m depth. The 2.41 acre parcel has a net buildable area of approximately 1.97 acres after accounting for setback requirements. Northern slope gradient of 3.4% is favorable for gravity-fed drainage systems. Soil bearing capacity rated at 2,800 lbs/sq.ft — suitable for standard residential foundation types."
+};
+
+function runAIInsight() {
+  showAI('Analyzing terrain and boundary geometry…', 'insight');
+}
+
+function runAICompliance() {
+  showAI('Running full zoning compliance audit via AI Engine v4.2…', 'compliance');
+}
+
+function regenerateSummary() {
+  showAI('Regenerating client-ready AI narrative…', 'summary', true);
+}
+
+function showAI(sub, type, inline) {
+  const overlay = document.getElementById('ai-loading');
+  const subEl = document.getElementById('ai-loading-sub');
+  const respEl = document.getElementById('ai-response');
+  const closeBtn = document.getElementById('ai-close-btn');
+
+  subEl.textContent = sub;
+  respEl.classList.remove('show');
+  respEl.textContent = '';
+  closeBtn.style.display = 'none';
+  overlay.classList.add('show');
+
+  setTimeout(() => {
+    const text = aiResponses[type] || '';
+    if (inline && type === 'summary') {
+      overlay.classList.remove('show');
+      document.getElementById('ai-summary-text').textContent = '"' + text + '"';
+      showToast('AI summary regenerated');
+      return;
+    }
+    subEl.textContent = 'Analysis complete.';
+    respEl.textContent = text;
+    respEl.classList.add('show');
+    closeBtn.style.display = 'flex';
+  }, 2200);
+}
+
+function closeAI() {
+  document.getElementById('ai-loading').classList.remove('show');
+}
+
+// ================================================================
+// MAP
+// ================================================================
+let leafletMap;
+window.mapInitialized = false;
+
+function initMap() {
+  window.mapInitialized = true;
+
+  // Default center — overridden by DB boundary after load
+  const center = [34.2016, -118.7389];
+
+  leafletMap = L.map('map', {
+    center: center,
+    zoom: 16,
+    zoomControl: false,
+    attributionControl: false
+  });
+
+  // Dark tile layer
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 20,
+    subdomains: 'abcd'
+  }).addTo(leafletMap);
+
+  // Update coord bar on mousemove
+  leafletMap.on('mousemove', (e) => {
+    const lat = e.latlng.lat;
+    const lng = e.latlng.lng;
+    document.getElementById('coord-lat').textContent = formatDMS(lat, 'lat');
+    document.getElementById('coord-lon').textContent = formatDMS(lng, 'lon');
+  });
+  // NOTE: All geometry (boundary, markers, uploaded layers) is loaded from
+  // the database via the client bootstrap — see window.initMap override below.
+}
+
+function formatDMS(deg, type) {
+  const abs = Math.abs(deg);
+  const d = Math.floor(abs);
+  const m = Math.floor((abs - d) * 60);
+  const s = ((abs - d - m/60) * 3600).toFixed(1);
+  const dir = type === 'lat' ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
+  return `${d}°${m}'${s}"${dir}`;
+}
+
+function mapZoom(dir) {
+  if (leafletMap) dir > 0 ? leafletMap.zoomIn() : leafletMap.zoomOut();
+}
+
+function setDim(mode) {
+  document.getElementById('btn-2d').classList.toggle('active', mode === '2d');
+  document.getElementById('btn-3d').classList.toggle('active', mode === '3d');
+  if (mode === '3d') showToast('3D Cesium renderer loading… (requires Cesium.js in production)');
+}
+
+function setTool(btn) {
+  document.querySelectorAll('.map-floating-toolbar .tool-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleLayer(btn) {
+  btn.classList.toggle('active');
+  showToast(btn.title + ' layer ' + (btn.classList.contains('active') ? 'enabled' : 'disabled'));
+}
+
+function addDemoMarker() {
+  // Delegates to the real API-backed implementation defined below.
+  // The new version opens a modal form so the user chooses where to place
+  // the marker by clicking the map, instead of defaulting to center.
+  if (typeof TV !== 'undefined' && TV.token) {
+    activateMarkerPlacementMode();
+  } else {
+    showToast('Please log in to place markers');
+  }
+}
+
+let collabOpen = false;
+function toggleCollab() {
+  collabOpen = !collabOpen;
+  document.getElementById('collab-panel').classList.toggle('open', collabOpen);
+  document.getElementById('collab-toggle').classList.toggle('active', collabOpen);
+  // Move HUD out from under the panel
+  document.getElementById('screen-map').classList.toggle('collab-active', collabOpen);
+}
+
+function postComment() {
+  // Delegates to the real async API version defined in the client block below.
+  if (typeof _postCommentReal === 'function') {
+    _postCommentReal();
+  } else {
+    showToast('Chat not ready yet');
+  }
+}
+
+// ================================================================
+// INGESTION WIZARD
+// ================================================================
+let wizardStep = 2;
+function advanceWizard() {
+  wizardStep = Math.min(wizardStep + 1, 4);
+  if (wizardStep >= 3) {
+    document.getElementById('step3-bar').classList.replace('todo','done');
+    document.getElementById('step3-name').classList.replace('todo','done');
+  }
+  if (wizardStep >= 4) {
+    document.getElementById('step4-bar').classList.replace('todo','done');
+    document.getElementById('step4-name').classList.replace('todo','done');
+    if (typeof pipeStep === 'function') {
+      pipeStep('crs',  'done', 'CRS validated');
+      pipeStep('tile', 'done', 'Complete');
+    }
+    showToast('Processing complete — opening in Map Viewer!');
+    setTimeout(() => showScreen('map'), 1500);
+  } else {
+    showToast('Step ' + wizardStep + ' of 4 complete');
+  }
+}
+
+// ── Real file upload handlers ─────────────────────────────────────────────
+
+function handleFileDrop(event) {
+  event.preventDefault();
+  document.getElementById('upload-drop-zone').classList.remove('drag-over');
+  const file = event.dataTransfer.files[0];
+  if (file) uploadFile(file);
+}
+
+function handleFileSelected(input) {
+  const file = input.files[0];
+  if (file) uploadFile(file);
+  // Reset so same file can be re-selected if needed
+  input.value = '';
+}
+
+async function uploadFile(file) {
+  const tier = TV.user?.tier;
+  if (['portfolio', 'demo'].includes(tier)) {
+    showToast('Your tier cannot upload files');
+    return;
+  }
+
+  const MAX_MB = 200;
+  if (file.size > MAX_MB * 1024 * 1024) {
+    showToast('File too large — maximum ' + MAX_MB + 'MB');
+    return;
+  }
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  const allowed = ['kml','kmz','geojson','json','dxf','dwg','las','laz','shp','pdf','tif','tiff'];
+  if (!allowed.includes(ext)) {
+    showToast('Unsupported file type: .' + ext);
+    return;
+  }
+
+  // Show progress UI
+  document.getElementById('upload-progress-wrap').style.display = 'block';
+  document.getElementById('upload-progress-name').textContent = file.name;
+  document.getElementById('upload-progress-pct').textContent = '0%';
+  document.getElementById('upload-progress-fill').style.width = '0%';
+  document.getElementById('upload-status-msg').textContent = 'Uploading to server…';
+  document.getElementById('upload-browse-btn').disabled = true;
+  document.getElementById('upload-drop-title').textContent = 'Uploading…';
+
+  // Animate progress bar (XHR for real progress, fetch for simplicity)
+  let fakeProgress = 0;
+  const fakeInterval = setInterval(() => {
+    fakeProgress = Math.min(fakeProgress + Math.random() * 12, 85);
+    document.getElementById('upload-progress-fill').style.width = fakeProgress + '%';
+    document.getElementById('upload-progress-pct').textContent = Math.round(fakeProgress) + '%';
+  }, 300);
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('project_id', DEMO_PROJECT_ID);
+
+    const res = await fetch('/api/files/upload', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + TV.token },
+      body: formData
+    });
+
+    clearInterval(fakeInterval);
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Upload failed' }));
+      throw new Error(err.error || 'Upload failed');
+    }
+
+    const data = await res.json();
+
+    // Complete progress bar
+    document.getElementById('upload-progress-fill').style.width = '100%';
+    document.getElementById('upload-progress-pct').textContent = '100%';
+
+    const needsODA = ['dwg','dxf'].includes(ext);
+    document.getElementById('upload-status-msg').textContent = needsODA
+      ? 'Queued for ODA conversion → GeoJSON processing'
+      : 'File received — processing in queue';
+
+    document.getElementById('upload-drop-title').textContent = 'File uploaded successfully!';
+
+    // Show the file in the uploaded list
+    addUploadedFileRow(file.name, ext, file.size, data.file?.id);
+
+    showToast('✅ ' + file.name + ' uploaded and queued');
+
+    // Store geojson for rendering when map opens (map may not be init yet)
+    if (data.geojson) {
+      TV.pendingLayer = { geojson: data.geojson, name: file.name, ext: file.name.split('.').pop().toLowerCase() };
+      if (leafletMap) {
+        renderGeoJSONLayer(data.geojson, file.name, TV.pendingLayer.ext);
+        showToast('Geometry rendered on map — switch to Map Viewer');
+        TV.pendingLayer = null;
+      } else {
+        showToast('KML parsed — will render when Map Viewer opens');
+      }
+    }
+    // Poll for processing status
+    if (data.file && data.file.id) pollFileStatus(data.file.id, file.name);
+
+  } catch (err) {
+    clearInterval(fakeInterval);
+    document.getElementById('upload-progress-fill').style.width = '0%';
+    document.getElementById('upload-status-msg').textContent = '❌ ' + err.message;
+    document.getElementById('upload-drop-title').textContent = 'Upload failed — try again';
+    showToast('Upload failed: ' + err.message);
+  } finally {
+    document.getElementById('upload-browse-btn').disabled = false;
+  }
+}
+
+function addUploadedFileRow(name, ext, size, fileId) {
+  const icons = { kml:'map', kmz:'map', geojson:'scatter_plot', json:'data_object',
+                  dwg:'architecture', dxf:'architecture', las:'view_in_ar', laz:'view_in_ar',
+                  shp:'layers', pdf:'picture_as_pdf', tif:'satellite_alt', tiff:'satellite_alt' };
+  const icon = icons[ext] || 'insert_drive_file';
+  const sizeMB = (size / (1024*1024)).toFixed(1);
+
+  const wrap = document.querySelector('.uploaded-file')?.parentElement;
+  if (!wrap) return;
+
+  const row = document.createElement('div');
+  row.className = 'uploaded-file';
+  row.id = 'file-row-' + (fileId || Date.now());
+  row.innerHTML = `
+    <div class="uploaded-file-info">
+      <span class="mi" style="color:var(--on-primary-container);">${icon}</span>
+      <div>
+        <div class="uploaded-file-name">${name}</div>
+        <div class="uploaded-file-meta uploaded-file-status">Queued &middot; ${sizeMB} MB</div>
+      </div>
+    </div>
+    <span class="mi" style="color:var(--on-surface-dim);font-size:16px;animation:spin 1s linear infinite;" id="file-spinner-${fileId}">sync</span>
+  `;
+  wrap.appendChild(row);
+}
+
+async function pollFileStatus(fileId, fileName, attempt = 0) {
+  if (attempt > 30) return; // stop after ~2.5 min
+  await new Promise(r => setTimeout(r, 5000));
+
+  try {
+    const res = await authFetch('/files/' + DEMO_PROJECT_ID);
+    if (!res) return;
+    const data = await res.json();
+    const file = (data.files || []).find(f => f.id === fileId);
+    if (!file) return;
+
+    const statusEl = document.querySelector('#file-row-' + fileId + ' .uploaded-file-status');
+    const spinnerEl = document.getElementById('file-spinner-' + fileId);
+
+    if (file.status === 'complete') {
+      if (statusEl) statusEl.textContent = 'Processing complete ✅';
+      if (spinnerEl) { spinnerEl.style.animation = 'none'; spinnerEl.textContent = 'check_circle'; spinnerEl.style.color = 'var(--on-tertiary-container)'; }
+      showToast(fileName + ' processing complete');
+    } else if (file.status === 'error') {
+      if (statusEl) statusEl.textContent = 'Error: ' + (file.error_message || 'Processing failed');
+      if (spinnerEl) { spinnerEl.style.animation = 'none'; spinnerEl.textContent = 'error'; spinnerEl.style.color = 'var(--error)'; }
+    } else {
+      if (statusEl) statusEl.textContent = 'Processing… (' + file.status + ')';
+      pollFileStatus(fileId, fileName, attempt + 1);
+    }
+  } catch {}
+}
+
+// Legacy stub — no longer used but kept to avoid any lingering calls
+function simulateUpload() {
+  document.getElementById('real-file-input')?.click();
+}
+
+function selectClassification(el) {
+  el.parentNode.querySelectorAll('.chip').forEach(c => { c.classList.remove('chip-sel'); c.classList.add('chip-unsel'); });
+  el.classList.replace('chip-unsel','chip-sel');
+}
+
+// ================================================================
+// ACCESS CONTROL
+// ================================================================
+function toggleSwitch(el) {
+  el.classList.toggle('on');
+  el.classList.toggle('off');
+  showToast('Redaction setting updated');
+}
+
+// ================================================================
+// REPORTS
+// ================================================================
+function toggleCB(row) {
+  const box = row.querySelector('.cb-box');
+  const icon = box.querySelector('.mi');
+  box.classList.toggle('checked');
+  icon.style.display = box.classList.contains('checked') ? '' : 'none';
+}
+
+function selectFormat(fmt) {
+  document.getElementById('fmt-pdf').classList.remove('active');
+  document.getElementById('fmt-csv').classList.remove('active');
+  document.getElementById('fmt-' + fmt).classList.add('active');
+}
+
+function generateReport() {
+  // Delegated to window.generateReport override defined in client block
+  if (typeof window._tvGenerateReport === 'function') window._tvGenerateReport();
+}
+
+// ================================================================
+// INIT — add Leaflet CSS animation for pulse
+// ================================================================
+const pulseStyle = document.createElement('style');
+pulseStyle.textContent = `
+  @keyframes leaflet-pulse { 0%,100%{box-shadow:0 0 0 3px rgba(186,26,26,0.3)}50%{box-shadow:0 0 0 6px rgba(186,26,26,0.1)} }
+`;
+document.head.appendChild(pulseStyle);
+</script>
+
+
+<!-- ============================================================
+     MARKER PLACEMENT MODAL
+     ============================================================ -->
+<div id="marker-modal" style="
+  display:none;position:fixed;inset:0;z-index:9995;
+  background:rgba(25,28,30,0.65);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:28px 32px;width:400px;
+    box-shadow:0 24px 80px rgba(0,0,0,0.22);font-family:'Inter',sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+      <div style="font-family:'Manrope',sans-serif;font-size:1rem;font-weight:800;">Place Spatial Marker</div>
+      <span class="mi" style="cursor:pointer;color:#76777d;" onclick="cancelMarkerModal()">close</span>
+    </div>
+    <div id="mk-click-hint" style="font-size:0.75rem;color:#497cff;background:rgba(73,124,255,0.08);
+      border-radius:6px;padding:8px 12px;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+      <span class="mi" style="font-size:14px;">ads_click</span>
+      <span>Click anywhere on the map to set coordinates, or type them below.</span>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#45464d;display:block;margin-bottom:5px;">Label *</label>
+      <input id="mk-label" type="text" placeholder='e.g. "Piler A-7" or "Survey Station B"'
+        style="width:100%;background:#f2f4f6;border:1px solid rgba(198,198,205,0.4);border-radius:6px;padding:10px 12px;font-size:0.875rem;font-family:'Inter',sans-serif;outline:none;"/>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div>
+        <label style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#45464d;display:block;margin-bottom:5px;">Latitude</label>
+        <input id="mk-lat" type="number" step="0.000001" placeholder="34.201600"
+          style="width:100%;background:#f2f4f6;border:1px solid rgba(198,198,205,0.4);border-radius:6px;padding:10px 12px;font-size:0.8125rem;font-family:'Courier New',monospace;outline:none;"/>
+      </div>
+      <div>
+        <label style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#45464d;display:block;margin-bottom:5px;">Longitude</label>
+        <input id="mk-lng" type="number" step="0.000001" placeholder="-118.738800"
+          style="width:100%;background:#f2f4f6;border:1px solid rgba(198,198,205,0.4);border-radius:6px;padding:10px 12px;font-size:0.8125rem;font-family:'Courier New',monospace;outline:none;"/>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div>
+        <label style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#45464d;display:block;margin-bottom:5px;">Elevation (m)</label>
+        <input id="mk-elev" type="number" step="0.1" placeholder="312.4"
+          style="width:100%;background:#f2f4f6;border:1px solid rgba(198,198,205,0.4);border-radius:6px;padding:10px 12px;font-size:0.8125rem;outline:none;"/>
+      </div>
+      <div>
+        <label style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#45464d;display:block;margin-bottom:5px;">Type</label>
+        <select id="mk-type" style="width:100%;background:#f2f4f6;border:1px solid rgba(198,198,205,0.4);border-radius:6px;padding:10px 12px;font-size:0.8125rem;font-family:'Inter',sans-serif;outline:none;appearance:none;">
+          <option value="piler">Piler</option>
+          <option value="surveyor">Surveyor Station</option>
+          <option value="boundary">Boundary Point</option>
+          <option value="compliance">Compliance Flag</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+      <div>
+        <label style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#45464d;display:block;margin-bottom:5px;">Temperature (°C)</label>
+        <input id="mk-temp" type="number" step="0.1" placeholder="22.3"
+          style="width:100%;background:#f2f4f6;border:1px solid rgba(198,198,205,0.4);border-radius:6px;padding:10px 12px;font-size:0.8125rem;outline:none;"/>
+      </div>
+      <div>
+        <label style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#45464d;display:block;margin-bottom:5px;">Notes</label>
+        <input id="mk-notes" type="text" placeholder="Field observation..."
+          style="width:100%;background:#f2f4f6;border:1px solid rgba(198,198,205,0.4);border-radius:6px;padding:10px 12px;font-size:0.8125rem;outline:none;"/>
+      </div>
+    </div>
+    <div id="mk-error" style="display:none;color:#ba1a1a;font-size:0.75rem;background:rgba(186,26,26,0.08);border-radius:6px;padding:8px 12px;margin-bottom:12px;"></div>
+    <div style="display:flex;gap:10px;">
+      <button onclick="cancelMarkerModal()"
+        style="flex:1;padding:11px;border-radius:6px;border:1px solid rgba(198,198,205,0.4);background:transparent;font-family:'Manrope',sans-serif;font-size:0.8125rem;font-weight:700;cursor:pointer;">Cancel</button>
+      <button id="mk-submit-btn" onclick="submitMarker()"
+        style="flex:2;padding:11px;border-radius:6px;border:none;background:linear-gradient(135deg,#000 0%,#497cff 100%);color:white;font-family:'Manrope',sans-serif;font-size:0.8125rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        <span class="mi" style="font-size:16px;">add_location</span> Save Marker
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Socket.io -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+// ================================================================
+// TERRAVIEW PRO — Complete Client v9 (Final)
+// Single consolidated script block — no override chains
+// ================================================================
+
+var API = '/api';
+var PROJECT_ID = 'b0000000-0000-0000-0000-000000000001';
+
+var TV = { token: null, user: null, socket: null, project: null, markers: [], leafletMarkers: {}, uploadedLayers: {}, pendingLayer: null };
+
+var TIER = {
+  owner:        { label:'Owner',        color:'#000000', rank:4 },
+  professional: { label:'Professional', color:'#497cff', rank:3 },
+  registered:   { label:'Registered',   color:'#0f8a56', rank:2 },
+  portfolio:    { label:'Portfolio',    color:'#f59e0b', rank:1 },
+  demo:         { label:'Demo',         color:'#76777d', rank:0 }
+};
+
+// ── BOOT ──────────────────────────────────────────────────────
+(function boot() {
+  TV.token = localStorage.getItem('tv_token');
+  var us   = localStorage.getItem('tv_user');
+  if (!TV.token || !us) { window.location.href = '/index.html'; return; }
+  TV.user = JSON.parse(us);
+  applyUser();
+  boot_loadProject();
+  boot_connectSocket();
+})();
+
+// ── UI SETUP ──────────────────────────────────────────────────
+function applyUser() {
+  var u   = TV.user;
+  var cfg = TIER[u.tier] || TIER.demo;
+
+  var av = document.getElementById('topbar-avatar');
+  if (av) { av.textContent = u.initials; av.style.background = u.avatar_color; }
+
+  var badge = document.getElementById('sidebar-tier-badge');
+  var lbl   = document.getElementById('sidebar-tier-label');
+  if (badge && lbl) {
+    lbl.textContent = cfg.label + ' Tier';
+    badge.style.background = 'linear-gradient(135deg,' + cfg.color + ' 0%,#497cff 100%)';
+  }
+
+  // Hide nav items by tier
+  if (cfg.rank < 2) {
+    hide('nav-ingest'); hide('nav-access');
+  }
+  if (cfg.rank < 1) hide('nav-reports');
+
+  // Welcome title
+  var wt = document.getElementById('welcome-title') || document.querySelector('.welcome-title');
+  if (wt) wt.textContent = 'Welcome back, ' + u.full_name.split(' ')[0] + '.';
+
+  // Tier banner on map
+  if (cfg.rank < 2) {
+    var b = document.createElement('div');
+    b.style.cssText = 'position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:' + cfg.color +
+      ';color:white;padding:8px 20px;border-radius:20px;font-size:0.75rem;font-weight:700;' +
+      'z-index:9990;box-shadow:0 4px 20px rgba(0,0,0,0.25);pointer-events:none;';
+    b.textContent = cfg.label + ' View \u00b7 Data resolution limited';
+    document.body.appendChild(b);
+  }
+}
+
+function hide(id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; }
+
+// ── AUTH ──────────────────────────────────────────────────────
+async function authFetch(path, opts) {
+  opts = opts || {};
+  var res = await fetch(API + path, Object.assign({}, opts, {
+    headers: Object.assign(
+      { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TV.token },
+      opts.headers || {}
+    )
+  }));
+  if (res.status === 401) { doLogout(); return null; }
+  return res;
+}
+
+async function doLogout() {
+  try { await authFetch('/auth/logout', { method: 'POST' }); } catch(e) {}
+  localStorage.removeItem('tv_token');
+  localStorage.removeItem('tv_user');
+  if (TV.socket) TV.socket.disconnect();
+  window.location.href = '/index.html';
+}
+
+// ── PROJECT LOAD ───────────────────────────────────────────────
+async function boot_loadProject() {
+  try {
+    var res  = await authFetch('/projects/' + PROJECT_ID);
+    if (!res) return;
+    var data = await res.json();
+    TV.project = data.project;
+    TV.markers  = data.project.markers || [];
+
+    // Update welcome sub
+    var sub = document.getElementById('welcome-sub-text') || document.querySelector('.welcome-sub');
+    if (sub) sub.innerHTML = 'Viewing <strong>' + TV.project.name + '</strong> &middot; Tier: <strong>' + data.viewer_tier + '</strong>';
+
+    // If map is already up, render
+    if (window.mapInitialized && leafletMap) {
+      renderLiveMarkers();
+      applyBoundaryToMap();
+    }
+
+    // Load KPIs
+    loadDashboardStats();
+
+    // Load existing files into ingest panel
+    loadExistingFiles();
+
+  } catch(e) { console.warn('loadProject:', e); }
+}
+
+// ── SOCKET.IO ──────────────────────────────────────────────────
+function boot_connectSocket() {
+  TV.socket = io({ auth: { token: TV.token } });
+
+  TV.socket.on('connect', function() {
+    TV.socket.emit('join_project', { project_id: PROJECT_ID, user: TV.user });
+  });
+
+  TV.socket.on('user_joined', function(u) {
+    showToast(u.full_name + ' joined the project');
+    addPresenceAvatar(u);
+  });
+
+  TV.socket.on('user_left', function(d) { removePresenceAvatar(d.user_id); });
+
+  TV.socket.on('marker_placed', function(marker) {
+    if (TV.leafletMarkers[marker.id]) return;
+    showToast((marker.created_by || 'Someone') + ' placed: ' + marker.label);
+    TV.markers.push(marker);
+    addMarkerToMap(marker);
+  });
+
+  TV.socket.on('comment_added', function(d) {
+    var panel = document.getElementById('collab-panel');
+    if (panel && panel.classList.contains('open')) {
+      appendComment(d.comment, d.marker_label || '');
+      var body = document.querySelector('.collab-body');
+      if (body) body.scrollTop = body.scrollHeight;
+    }
+    showToast('New comment from ' + (d.comment.full_name || 'someone'));
+  });
+
+  TV.socket.on('cursor_update', function(d) {
+    // Could render other users' cursors here in future
+  });
+
+  TV.socket.on('connect_error', function(e) { console.warn('[Socket]', e.message); });
+}
+
+function addPresenceAvatar(u) {
+  var row = document.getElementById('presence-row');
+  if (!row || document.getElementById('pres-' + u.user_id)) return;
+  var av = document.createElement('div');
+  av.id  = 'pres-' + u.user_id;
+  av.title = u.full_name + ' [' + u.tier + ']';
+  av.style.cssText = 'width:22px;height:22px;border-radius:50%;background:' + u.avatar_color +
+    ';display:flex;align-items:center;justify-content:center;font-size:0.5rem;' +
+    'font-weight:800;color:white;border:2px solid white;margin-left:-6px;';
+  av.textContent = u.initials || '?';
+  row.appendChild(av);
+}
+
+function removePresenceAvatar(uid) {
+  var el = document.getElementById('pres-' + uid);
+  if (el) el.remove();
+}
+
+// ── NAVIGATION OVERRIDE ───────────────────────────────────────
+// Override the original showScreen so each screen loads its data
+var _baseShowScreen = window.showScreen;
+window.showScreen = function(name) {
+  _baseShowScreen(name);
+  if (name === 'dashboard') loadDashboardStats();
+  if (name === 'reports')   loadReportHistory();
+  if (name === 'map' && window.mapInitialized) {
+    setTimeout(function() {
+      renderLiveMarkers();
+      applyBoundaryToMap();
+      // Render any pending uploaded layer (e.g. uploaded while on Ingest screen)
+      if (TV.pendingLayer) {
+        renderGeoJSONLayer(TV.pendingLayer.geojson, TV.pendingLayer.name, TV.pendingLayer.ext);
+        TV.pendingLayer = null;
+      }
+    }, 200);
+  }
+};
+
+// ── LOGOUT override ───────────────────────────────────────────
+window.doLogout = doLogout;
+
+// ── DASHBOARD KPIs ─────────────────────────────────────────────
+async function loadDashboardStats() {
+  try {
+    var res  = await authFetch('/projects/stats/' + PROJECT_ID);
+    if (!res) return;
+    var data = await res.json();
+
+    set('kpi-markers',  data.markers || 0);
+    set('kpi-reports',  data.reports_generated || 0);
+    var flagEl = document.getElementById('kpi-flags');
+    if (flagEl) {
+      flagEl.textContent = data.compliance_flags || 0;
+      flagEl.style.color = data.compliance_flags > 0 ? 'var(--error)' : 'var(--on-tertiary-container)';
+    }
+
+    var sub = document.getElementById('welcome-sub-text') || document.querySelector('.welcome-sub');
+    if (sub && TV.project) {
+      sub.innerHTML = '<strong>' + TV.project.name + '</strong> &middot; ' +
+        data.markers + ' markers &middot; ' +
+        data.comments + ' comments &middot; Tier: <strong>' + (TV.user.tier || '—') + '</strong>';
+    }
+
+    // Hide AI alert if no compliance flags
+    if (data.compliance_flags === 0) {
+      var alert = document.querySelector('.ai-alert');
+      if (alert) alert.style.display = 'none';
+    }
+  } catch(e) { console.warn('loadDashboardStats:', e); }
+}
+
+function set(id, val) { var el = document.getElementById(id); if (el) el.textContent = val; }
+
+// ── MAP — boundary from PostGIS ───────────────────────────────
+function applyBoundaryToMap() {
+  if (!leafletMap || !TV.project || !TV.project.boundary_geojson) return;
+  if (window._dbBoundaryLayer) { leafletMap.removeLayer(window._dbBoundaryLayer); }
+  try {
+    window._dbBoundaryLayer = L.geoJSON(TV.project.boundary_geojson, {
+      style: { color:'#497cff', weight:2.5, fillColor:'rgba(73,124,255,0.07)', fillOpacity:1 }
+    }).addTo(leafletMap);
+    window._dbBoundaryLayer.bindPopup(
+      '<div style="font-family:Inter,sans-serif;"><strong>' + TV.project.name + '</strong><br>' +
+      '<span style="font-size:11px;color:#888;">APN ' + (TV.project.apn||'N/A') + '</span><br>' +
+      '<span style="font-size:11px;color:#497cff;font-weight:600;">Area: ' + TV.project.area_acres + ' ac</span></div>'
+    );
+  } catch(e) { console.warn('applyBoundaryToMap:', e); }
+}
+
+// ── MAP — live markers ─────────────────────────────────────────
+function renderLiveMarkers() {
+  if (!leafletMap) return;
+  Object.values(TV.leafletMarkers).forEach(function(l) { try { leafletMap.removeLayer(l); } catch(e){} });
+  TV.leafletMarkers = {};
+  TV.markers.forEach(addMarkerToMap);
+}
+
+function markerColor(type) {
+  return { piler:'#6ffbbe', surveyor:'#497cff', boundary:'#ffffff', compliance:'#ba1a1a', custom:'#f59e0b' }[type] || '#497cff';
+}
+
+function addMarkerToMap(marker) {
+  if (!leafletMap) return;
+  var tier = TV.user && TV.user.tier;
+  if (tier === 'portfolio' || tier === 'demo') return;
+
+  var color = markerColor(marker.marker_type);
+  var icon  = L.divIcon({
+    className:'',
+    html:'<div style="width:12px;height:12px;border-radius:50%;background:' + color +
+      ';border:2px solid white;box-shadow:0 0 0 4px ' + color + '33;"></div>',
+    iconSize:[12,12], iconAnchor:[6,6]
+  });
+
+  var meta    = marker.metadata || {};
+  var metaHtml = Object.keys(meta).map(function(k) {
+    return '<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #f5f5f5;">' +
+      '<span style="color:#888;font-size:10px;">' + k + '</span>' +
+      '<span style="font-weight:600;font-size:10px;">' + meta[k] + '</span></div>';
+  }).join('');
+
+  var coordHtml = buildCoordDisplay(marker, tier);
+
+  var popup =
+    '<div style="font-family:Inter,sans-serif;min-width:210px;max-width:270px;">' +
+    '<div style="font-weight:800;font-size:13px;margin-bottom:3px;">' + marker.label + '</div>' +
+    '<span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;' +
+      'background:' + color + '22;color:' + color + ';padding:2px 7px;border-radius:3px;">' +
+      marker.marker_type + '</span>' +
+    '<div style="margin-top:8px;">' + coordHtml + '</div>' +
+    (marker.elevation ? '<div style="font-size:11px;margin-top:4px;"><span style="color:#888;">Elev:</span> <strong>' + marker.elevation + ' m</strong></div>' : '') +
+    (metaHtml ? '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #f0f0f0;">' + metaHtml + '</div>' : '') +
+    '<div style="margin-top:8px;font-size:10px;color:#497cff;font-weight:600;cursor:pointer;" ' +
+      'onclick="openMarkerComments(\'' + marker.id + '\',\'' + marker.label.replace(/'/g,"\\'") + '\')">' +
+      '&#x1F4AC; ' + (marker.comment_count || 0) + ' comment(s) — view &amp; add</div>' +
+    '<div style="margin-top:6px;font-size:9px;color:#bbb;border-top:1px solid #f5f5f5;padding-top:4px;">' +
+      'By ' + (marker.created_by || '?') + ' &middot; ' + new Date(marker.created_at).toLocaleDateString() +
+    '</div></div>';
+
+  var layer = L.marker([marker.lat, marker.lng], { icon:icon })
+    .addTo(leafletMap).bindPopup(popup, { maxWidth:280 });
+
+  TV.leafletMarkers[marker.id] = layer;
+}
+
+function buildCoordDisplay(marker, tier) {
+  if (tier === 'portfolio' || tier === 'demo')
+    return '<div style="font-size:10px;color:#888;font-style:italic;">Coordinates redacted for ' + tier + ' tier</div>';
+  if (tier === 'registered') {
+    return '<div style="font-size:11px;"><span style="color:#888;">Lat:</span> <strong>' + parseFloat(marker.lat).toFixed(4) + '&deg;</strong> <span style="color:#bbb;font-size:9px;">(&plusmn;11m)</span></div>' +
+           '<div style="font-size:11px;"><span style="color:#888;">Lng:</span> <strong>' + parseFloat(marker.lng).toFixed(4) + '&deg;</strong></div>';
+  }
+  return '<div style="font-size:11px;font-family:Courier New,monospace;">' +
+    '<span style="color:#888;">Lat:</span> <strong>' + parseFloat(marker.lat).toFixed(8) + '</strong></div>' +
+    '<div style="font-size:11px;font-family:Courier New,monospace;">' +
+    '<span style="color:#888;">Lng:</span> <strong>' + parseFloat(marker.lng).toFixed(8) + '</strong></div>';
+}
+
+// Override initMap to load DB data + any pending uploaded layer
+var _baseInitMap = window.initMap;
+window.initMap = function() {
+  _baseInitMap();
+  setTimeout(function() {
+    // 1. Render DB markers (tier-filtered)
+    renderLiveMarkers();
+
+    // 2. Apply project boundary from PostGIS
+    applyBoundaryToMap();
+
+    // 3. Render any KML/GeoJSON uploaded before map was open
+    if (TV.pendingLayer) {
+      renderGeoJSONLayer(TV.pendingLayer.geojson, TV.pendingLayer.name, TV.pendingLayer.ext);
+      TV.pendingLayer = null;
+    }
+  }, 350);
+
+  if (leafletMap) {
+    leafletMap.on('mousemove', function(e) {
+      if (TV.socket) TV.socket.emit('cursor_move', { lat: e.latlng.lat, lng: e.latlng.lng });
+    });
+  }
+};
+
+// ── MARKER MODAL ───────────────────────────────────────────────
+var _markerClickMode = false;
+var _markerPreview   = null;
+
+// addDemoMarker is called by the toolbar button — override it
+window.addDemoMarker = function() {
+  var tier = TV.user && TV.user.tier;
+  if (tier === 'demo' || tier === 'portfolio') { showToast('Your tier cannot place markers'); return; }
+
+  var center = leafletMap ? leafletMap.getCenter() : { lat:34.2016, lng:-118.7389 };
+  document.getElementById('mk-label').value  = '';
+  document.getElementById('mk-lat').value    = center.lat.toFixed(8);
+  document.getElementById('mk-lng').value    = center.lng.toFixed(8);
+  document.getElementById('mk-elev').value   = '';
+  document.getElementById('mk-temp').value   = '';
+  document.getElementById('mk-notes').value  = '';
+  document.getElementById('mk-type').value   = 'piler';
+  document.getElementById('mk-error').style.display = 'none';
+  document.getElementById('marker-modal').style.display = 'flex';
+
+  // Enable map click to set coords
+  if (leafletMap && !_markerClickMode) {
+    _markerClickMode = true;
+    showToast('Click the map to set precise coordinates');
+    leafletMap.once('click', function(e) {
+      document.getElementById('mk-lat').value = e.latlng.lat.toFixed(8);
+      document.getElementById('mk-lng').value = e.latlng.lng.toFixed(8);
+      if (_markerPreview) leafletMap.removeLayer(_markerPreview);
+      _markerPreview = L.circleMarker([e.latlng.lat, e.latlng.lng], {
+        radius:8, color:'#497cff', fillColor:'#497cff', fillOpacity:0.4, weight:2
+      }).addTo(leafletMap);
+      document.getElementById('mk-label').focus();
+    });
+  }
+};
+
+function cancelMarkerModal() {
+  document.getElementById('marker-modal').style.display = 'none';
+  _markerClickMode = false;
+  if (_markerPreview) { leafletMap && leafletMap.removeLayer(_markerPreview); _markerPreview = null; }
+}
+
+async function submitMarker() {
+  var label = document.getElementById('mk-label').value.trim();
+  var lat   = parseFloat(document.getElementById('mk-lat').value);
+  var lng   = parseFloat(document.getElementById('mk-lng').value);
+  var elev  = document.getElementById('mk-elev').value;
+  var temp  = document.getElementById('mk-temp').value;
+  var notes = document.getElementById('mk-notes').value.trim();
+  var type  = document.getElementById('mk-type').value;
+
+  var errEl = document.getElementById('mk-error');
+  errEl.style.display = 'none';
+  if (!label) { errEl.textContent = 'Label is required.'; errEl.style.display = 'block'; return; }
+  if (isNaN(lat) || isNaN(lng)) { errEl.textContent = 'Valid coordinates required.'; errEl.style.display = 'block'; return; }
+
+  var btn = document.getElementById('mk-submit-btn');
+  btn.innerHTML = '<div style="width:14px;height:14px;border:2px solid rgba(255,255,255,0.4);border-top-color:white;border-radius:50%;animation:spin 0.7s linear infinite;"></div> Saving...';
+  btn.disabled = true;
+
+  var metadata = {};
+  if (temp)  metadata.temperature = parseFloat(temp);
+  if (notes) metadata.notes = notes;
+
+  try {
+    var payload = { project_id:PROJECT_ID, label:label, marker_type:type, lat:lat, lng:lng, metadata:metadata };
+    if (elev) payload.elevation = parseFloat(elev);
+
+    var res  = await authFetch('/markers', { method:'POST', body:JSON.stringify(payload) });
+    if (!res) return;
+    var data = await res.json();
+    if (!res.ok) { errEl.textContent = data.error || 'Save failed'; errEl.style.display = 'block'; return; }
+
+    TV.markers.push(data.marker);
+    addMarkerToMap(data.marker);
+    cancelMarkerModal();
+    if (leafletMap) leafletMap.panTo([lat, lng]);
+    showToast('Marker "' + label + '" saved');
+    if (TV.socket) TV.socket.emit('marker_placed', data.marker);
+
+  } catch(e) {
+    errEl.textContent = 'Network error: ' + e.message;
+    errEl.style.display = 'block';
+  } finally {
+    btn.innerHTML = '<span class="mi" style="font-size:16px;">add_location</span> Save Marker';
+    btn.disabled  = false;
+  }
+}
+
+// ── MARKER COMMENTS POPUP ──────────────────────────────────────
+async function openMarkerComments(markerId, label) {
+  try {
+    var res  = await authFetch('/markers/' + markerId + '/comments');
+    if (!res) return;
+    var data = await res.json();
+    var comments = data.comments || [];
+
+    // Open collab panel and scroll to show
+    if (!document.getElementById('collab-panel').classList.contains('open')) toggleCollab();
+
+    var body = document.querySelector('.collab-body');
+    if (!body) return;
+
+    // Clear and reload with this marker's comments
+    body.innerHTML = '<div style="padding:8px 0 12px;font-size:0.7rem;font-weight:700;color:var(--on-primary-container);display:flex;align-items:center;gap:6px;">' +
+      '<span class="mi" style="font-size:14px;">location_on</span> Comments on: ' + label + '</div>';
+
+    if (comments.length === 0) {
+      body.innerHTML += '<div style="text-align:center;padding:16px;font-size:0.75rem;color:var(--on-surface-dim);">No comments yet. Add one below.</div>';
+    } else {
+      comments.forEach(function(c) { appendComment(c, label); });
+    }
+    body.scrollTop = body.scrollHeight;
+
+    // Store active marker for postComment
+    TV.activeMarkerId = markerId;
+    TV.activeMarkerLabel = label;
+
+  } catch(e) { showToast('Could not load comments'); }
+}
+
+// ── COLLAB PANEL ───────────────────────────────────────────────
+// Override toggleCollab to load all project comments on open
+var _baseToggleCollab = window.toggleCollab;
+window.toggleCollab = function() {
+  _baseToggleCollab();
+  var isOpen = document.getElementById('collab-panel').classList.contains('open');
+  document.getElementById('screen-map').classList.toggle('collab-active', isOpen);
+  if (isOpen) loadAllComments();
+};
+
+async function loadAllComments() {
+  var body = document.querySelector('.collab-body');
+  if (!body) return;
+
+  // Remove static placeholder items
+  Array.from(body.querySelectorAll('.comment-item:not([data-live])')).forEach(function(el) { el.remove(); });
+  body.innerHTML = '<div style="text-align:center;padding:12px;font-size:0.7rem;color:var(--on-surface-dim);">Loading comments...</div>';
+
+  try {
+    var allComments = [];
+    for (var i = 0; i < TV.markers.length; i++) {
+      var m   = TV.markers[i];
+      var res = await authFetch('/markers/' + m.id + '/comments');
+      if (!res) continue;
+      var d   = await res.json();
+      (d.comments || []).forEach(function(c) { c._markerLabel = m.label; allComments.push(c); });
+    }
+    allComments.sort(function(a,b) { return new Date(a.created_at) - new Date(b.created_at); });
+
+    body.innerHTML = '';
+    if (!allComments.length) {
+      body.innerHTML = '<div style="text-align:center;padding:24px;font-size:0.75rem;color:var(--on-surface-dim);">' +
+        '<span class="mi" style="font-size:28px;display:block;opacity:0.25;margin-bottom:8px;">chat_bubble_outline</span>No comments yet.</div>';
+    } else {
+      allComments.forEach(function(c) { appendComment(c, c._markerLabel || ''); });
+    }
+    body.scrollTop = body.scrollHeight;
+    TV.activeMarkerId = TV.markers[0] && TV.markers[0].id;
+    TV.activeMarkerLabel = TV.markers[0] && TV.markers[0].label;
+  } catch(e) { body.innerHTML = '<div style="color:var(--error);padding:12px;font-size:0.75rem;">Failed to load comments</div>'; }
+}
+
+function appendComment(comment, markerLabel, isLive) {
+  var body = document.querySelector('.collab-body');
+  if (!body) return;
+
+  // Remove empty state
+  var empty = body.querySelector('[data-empty]');
+  if (empty) empty.remove();
+
+  var el = document.createElement('div');
+  el.className = 'comment-item';
+  if (isLive) el.setAttribute('data-live','1');
+
+  var timeStr = comment.created_at
+    ? new Date(comment.created_at).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
+    : 'just now';
+
+  var badge = markerLabel
+    ? '<div class="comment-coord"><span class="mi" style="font-size:11px;">location_on</span>' + markerLabel + '</div>'
+    : '';
+
+  el.innerHTML =
+    '<div class="comment-avatar" style="background:' + (comment.avatar_color||'#497cff') + '">' +
+    (comment.initials || (comment.full_name||'?').substring(0,2).toUpperCase()) + '</div>' +
+    '<div class="comment-body">' +
+    '<div class="comment-name">' + (comment.full_name||'Unknown') +
+    ' <span style="font-size:0.55rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;' +
+    'background:rgba(73,124,255,0.1);color:#497cff;padding:1px 5px;border-radius:3px;">' + (comment.tier||'') + '</span></div>' +
+    '<div class="comment-text">' + (comment.body||'') + '</div>' +
+    badge +
+    '<div class="comment-time">' + timeStr + '</div>' +
+    '</div>';
+
+  body.appendChild(el);
+}
+
+// postComment — the collab panel send button calls this
+// Override the original stub
+window.postComment = async function() {
+  var input     = document.getElementById('comment-text');
+  var txt       = input && input.value.trim();
+  if (!txt) return;
+
+  var markerId = TV.activeMarkerId || (TV.markers[0] && TV.markers[0].id);
+  var markerLabel = TV.activeMarkerLabel || (TV.markers[0] && TV.markers[0].label) || '';
+  if (!markerId) { showToast('No markers to comment on — place one first'); return; }
+
+  var tier = TV.user && TV.user.tier;
+  if (tier === 'demo') { showToast('Demo users cannot post comments'); return; }
+
+  var sendBtn = document.querySelector('.comment-send');
+  if (sendBtn) sendBtn.disabled = true;
+
+  try {
+    var res  = await authFetch('/markers/' + markerId + '/comments', {
+      method:'POST', body:JSON.stringify({ body: txt })
+    });
+    if (!res) return;
+    var data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Post failed'); return; }
+
+    input.value = '';
+    appendComment(data.comment, markerLabel, true);
+    var body = document.querySelector('.collab-body');
+    if (body) body.scrollTop = body.scrollHeight;
+    showToast('Comment posted');
+
+    if (TV.socket) TV.socket.emit('comment_added', {
+      marker_id: markerId, marker_label: markerLabel, comment: data.comment
+    });
+  } catch(e) { showToast('Failed to post comment'); }
+  finally { if (sendBtn) sendBtn.disabled = false; }
+};
+
+// ── FILE UPLOAD ────────────────────────────────────────────────
+// Override the original handleFileDrop / handleFileSelected
+window.handleFileDrop = function(event) {
+  event.preventDefault();
+  document.getElementById('upload-drop-zone') && document.getElementById('upload-drop-zone').classList.remove('drag-over');
+  var file = event.dataTransfer.files[0];
+  if (file) doUploadFile(file);
+};
+
+window.handleFileSelected = function(input) {
+  var file = input.files[0];
+  if (file) doUploadFile(file);
+  input.value = '';
+};
+
+window.simulateUpload = function() {
+  var inp = document.getElementById('real-file-input');
+  if (inp) inp.click();
+};
+
+async function doUploadFile(file) {
+  var tier = TV.user && TV.user.tier;
+  if (tier === 'portfolio' || tier === 'demo') { showToast('Your tier cannot upload files'); return; }
+
+  var ext     = file.name.split('.').pop().toLowerCase();
+  var allowed = ['kml','kmz','geojson','json','dxf','dwg','las','laz','shp','pdf','tif','tiff'];
+  if (!allowed.includes(ext)) { showToast('Unsupported: .' + ext); return; }
+  if (file.size > 200 * 1024 * 1024) { showToast('File too large (max 200MB)'); return; }
+
+  var sizeMB = (file.size / (1024*1024)).toFixed(1);
+
+  // Show progress UI
+  var prog = document.getElementById('upload-progress-wrap');
+  if (prog) prog.style.display = 'block';
+  set('upload-progress-name', file.name);
+  set('upload-progress-pct', '0%');
+  set('upload-status-msg', 'Uploading...');
+  var fillEl = document.getElementById('upload-progress-fill');
+  if (fillEl) fillEl.style.width = '0%';
+  var btn = document.getElementById('upload-browse-btn');
+  if (btn) btn.disabled = true;
+
+  // Pipeline terminal
+  pipeStep('upload', 'active', 'Uploading \u00b7 ' + sizeMB + ' MB');
+  pipeStep('parse',  'todo',   'Waiting...');
+  pipeStep('crs',    'todo',   'Waiting...');
+  pipeStep('tile',   'todo',   'Waiting...');
+  wizStep(3, 'active');
+
+  // Fake progress animation
+  var pct = 0;
+  var tick = setInterval(function() {
+    pct = Math.min(pct + Math.random() * 15, 88);
+    if (fillEl) fillEl.style.width = pct + '%';
+    set('upload-progress-pct', Math.round(pct) + '%');
+  }, 300);
+
+  try {
+    var form = new FormData();
+    form.append('file', file);
+    form.append('project_id', PROJECT_ID);
+
+    var res = await fetch(API + '/files/upload', {
+      method:'POST',
+      headers: { 'Authorization': 'Bearer ' + TV.token },
+      body: form
+    });
+
+    clearInterval(tick);
+    if (fillEl) fillEl.style.width = '100%';
+    set('upload-progress-pct', '100%');
+
+    if (!res.ok) {
+      var err = await res.json().catch(function() { return { error:'Upload failed' }; });
+      throw new Error(err.error || 'Upload failed');
+    }
+
+    var data = await res.json();
+    var needsODA = data.needs_oda || ['dwg','dxf'].includes(ext);
+
+    set('upload-status-msg', needsODA ? 'Queued for ODA conversion' : 'Received \u2014 processing...');
+    set('upload-drop-title', 'File uploaded: ' + file.name);
+
+    pipeStep('upload', 'done',   'Done \u00b7 ' + file.name);
+    pipeStep('parse',  'active', needsODA ? 'ODA Converter running...' : 'Parsing geometry...');
+
+    // Add file row to uploaded list
+    addFileRow(file.name, ext, file.size, data.file && data.file.id);
+
+    showToast(file.name + ' uploaded');
+
+    // Store geojson — render now if map open, otherwise queue for when it opens
+    if (data.geojson) {
+      TV.pendingLayer = { geojson: data.geojson, name: file.name, ext: ext };
+      if (leafletMap) {
+        renderGeoJSONLayer(data.geojson, file.name, ext);
+        showToast(file.name + ' rendered on map \u2014 switch to Map Viewer');
+        TV.pendingLayer = null;
+      } else {
+        showToast(file.name + ' parsed \u2014 will render when Map Viewer opens');
+      }
+    }
+
+    // Poll processing status
+    if (data.file && data.file.id) pollFile(data.file.id, file.name);
+
+  } catch(e) {
+    clearInterval(tick);
+    set('upload-status-msg', '\u274c ' + e.message);
+    set('upload-drop-title', 'Upload failed \u2014 try again');
+    pipeStep('upload', 'error', e.message);
+    showToast('Upload failed: ' + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function pollFile(fileId, fileName) {
+  await sleep(4000);
+  try {
+    var res  = await authFetch('/files/' + PROJECT_ID);
+    if (!res) return;
+    var data = await res.json();
+    var file = (data.files || []).find(function(f) { return f.id === fileId; });
+    if (!file) return;
+
+    var statusEl  = document.querySelector('#file-row-' + fileId + ' .uploaded-file-status');
+    var spinnerEl = document.getElementById('file-spinner-' + fileId);
+
+    if (file.status === 'complete') {
+      if (statusEl)  statusEl.textContent = 'Processing complete';
+      if (spinnerEl) { spinnerEl.style.animation='none'; spinnerEl.textContent='check_circle'; spinnerEl.style.color='var(--on-tertiary-container)'; }
+      pipeStep('parse', 'done',  'Geometry parsed');
+      pipeStep('crs',   'done',  'CRS validated');
+      pipeStep('tile',  'done',  'Complete');
+      wizStep(3, 'done'); wizStep(4, 'done');
+      showToast(fileName + ' processing complete');
+      setTimeout(function() { window.showScreen('map'); }, 1500);
+    } else if (file.status === 'error') {
+      var msg = file.error_message || 'Processing failed';
+      if (statusEl) statusEl.textContent = '\u274c ' + msg;
+      if (spinnerEl) { spinnerEl.style.animation='none'; spinnerEl.textContent='error'; spinnerEl.style.color='var(--error)'; }
+      pipeStep('parse', 'error', msg);
+    } else {
+      if (statusEl) statusEl.textContent = file.error_message || ('Processing... (' + file.status + ')');
+      if (file.error_message) pipeStep('parse', 'active', file.error_message);
+      pollFile(fileId, fileName); // continue polling
+    }
+  } catch(e) { setTimeout(function() { pollFile(fileId, fileName); }, 5000); }
+}
+
+function addFileRow(name, ext, size, fileId) {
+  var wrap = document.querySelector('.uploaded-file') && document.querySelector('.uploaded-file').parentElement;
+  if (!wrap) return;
+  var icons = { kml:'map', kmz:'map', geojson:'scatter_plot', json:'data_object',
+    dwg:'architecture', dxf:'architecture', las:'view_in_ar', laz:'view_in_ar',
+    shp:'layers', pdf:'picture_as_pdf', tif:'satellite_alt', tiff:'satellite_alt' };
+  var icon = icons[ext] || 'insert_drive_file';
+  var mb   = (size/(1024*1024)).toFixed(1);
+  var row  = document.createElement('div');
+  row.className = 'uploaded-file';
+  row.id = 'file-row-' + (fileId || Date.now());
+  row.innerHTML =
+    '<div class="uploaded-file-info">' +
+    '<span class="mi" style="color:var(--on-primary-container);">' + icon + '</span>' +
+    '<div><div class="uploaded-file-name">' + name + '</div>' +
+    '<div class="uploaded-file-meta uploaded-file-status">Processing... \u00b7 ' + mb + ' MB</div></div></div>' +
+    '<span class="mi" style="color:var(--on-surface-dim);font-size:16px;animation:spin 1s linear infinite;" id="file-spinner-' + (fileId||'x') + '">sync</span>';
+  wrap.appendChild(row);
+}
+
+async function loadExistingFiles() {
+  try {
+    var res  = await authFetch('/files/' + PROJECT_ID);
+    if (!res) return;
+    var data = await res.json();
+    var files = (data.files || []).filter(function(f) { return f.status === 'complete'; });
+    var count = document.getElementById('upload-drop-sub');
+    if (count && files.length > 0) {
+      count.textContent = files.length + ' file(s) already processed \u00b7 upload more below';
+    }
+  } catch(e) {}
+}
+
+// ── GEOJSON LAYER RENDERER ─────────────────────────────────────
+function renderGeoJSONLayer(geojson, name, ext) {
+  if (!leafletMap) return;
+  if (TV.uploadedLayers[name]) { try { leafletMap.removeLayer(TV.uploadedLayers[name]); } catch(e){} }
+
+  var colors = { kml:'#6ffbbe', kmz:'#6ffbbe', geojson:'#497cff', json:'#497cff', shp:'#f59e0b' };
+  var lineColor = colors[ext] || '#6ffbbe';
+
+  var layer = L.geoJSON(geojson, {
+    style: function() { return { color:lineColor, weight:2, fillOpacity:0.1, fillColor:lineColor }; },
+    pointToLayer: function(feat, ll) {
+      return L.circleMarker(ll, { radius:6, color:lineColor, fillColor:lineColor, fillOpacity:0.85, weight:2 });
+    },
+    onEachFeature: function(feat, layer) {
+      var p    = feat.properties || {};
+      var keys = Object.keys(p).filter(function(k) { return k !== 'name' && k !== 'description'; });
+      var extra = keys.map(function(k) {
+        return '<div style="display:flex;justify-content:space-between;gap:12px;padding:2px 0;border-bottom:1px solid #f5f5f5;">' +
+          '<span style="color:#888;font-size:10px;">' + k + '</span>' +
+          '<span style="font-weight:600;font-size:10px;">' + p[k] + '</span></div>';
+      }).join('');
+
+      var popupHtml =
+        '<div style="font-family:Inter,sans-serif;min-width:180px;max-width:260px;">' +
+        '<div style="font-weight:700;font-size:12px;margin-bottom:4px;">' + (p.name || 'Feature') + '</div>' +
+        (p.description ? '<div style="font-size:10px;color:#666;margin-bottom:6px;">' + p.description + '</div>' : '') +
+        (extra ? '<div style="margin-top:4px;">' + extra + '</div>' : '') +
+        (p.timestamp ? '<div style="font-size:9px;color:#bbb;margin-top:4px;">Time: ' + p.timestamp + '</div>' : '') +
+        '<div style="font-size:9px;color:#497cff;margin-top:4px;">Source: ' + name + '</div></div>';
+      layer.bindPopup(popupHtml, { maxWidth:280 });
+    }
+  }).addTo(leafletMap);
+
+  TV.uploadedLayers[name] = layer;
+
+  try {
+    var bounds = layer.getBounds();
+    if (bounds.isValid()) leafletMap.fitBounds(bounds, { padding:[40,40] });
+  } catch(e) {}
+
+  var featCount = geojson.features ? geojson.features.length : '?';
+  showToast(name + ': ' + featCount + ' features rendered');
+}
+
+// ── PIPELINE TERMINAL HELPERS ──────────────────────────────────
+function pipeStep(step, state, detail) {
+  var iconEl   = document.getElementById('pipe-icon-' + step);
+  var detailEl = document.getElementById('pipe-detail-' + step);
+  if (!iconEl) return;
+  var icons = {
+    todo:  '<span class="mi" style="color:rgba(255,255,255,0.2);">radio_button_unchecked</span>',
+    active:'<span class="mi" style="color:var(--tertiary-fixed);animation:spin 1.2s linear infinite;">sync</span>',
+    done:  '<span class="mi mi-fill" style="color:var(--tertiary-fixed);">check_circle</span>',
+    error: '<span class="mi mi-fill" style="color:var(--error);">error</span>'
+  };
+  iconEl.innerHTML = icons[state] || icons.todo;
+  if (detailEl && detail) {
+    detailEl.textContent = detail;
+    detailEl.className = 'pipeline-step-detail' + (state === 'active' ? ' active' : '');
+  }
+}
+
+function wizStep(n, state) {
+  var bar  = document.getElementById('step' + n + '-bar');
+  var name = document.getElementById('step' + n + '-name');
+  if (!bar) return;
+  if (state === 'done')   { bar.classList.replace('todo','done'); bar.classList.replace('active','done'); }
+  if (state === 'active') { bar.classList.replace('todo','active'); }
+  if (name) { name.className = name.className.replace('todo','').replace('active','') + ' ' + state; }
+}
+
+// ── REPORTS ────────────────────────────────────────────────────
+// Override the original stub
+window._tvGenerateReport = window.generateReport = async function() {
+  var tier = TV.user && TV.user.tier;
+  if (tier !== 'owner' && tier !== 'professional') {
+    showToast('Report generation requires Professional or Owner tier');
+    return;
+  }
+  var sections = [];
+  document.querySelectorAll('.cb-box.checked').forEach(function(box) {
+    var lbl = box.closest('.cb-row') && box.closest('.cb-row').querySelector('.cb-label');
+    if (lbl) sections.push(lbl.textContent.trim());
+  });
+
+  showAI('Sending survey data to Gemini AI\u2026 PDF will be ready in ~30 seconds.', 'compliance');
+  try {
+    var res  = await authFetch('/reports/generate', {
+      method:'POST', body:JSON.stringify({ project_id:PROJECT_ID, sections:sections })
+    });
+    var data = await res.json();
+    if (!res.ok) { document.getElementById('ai-loading').classList.remove('show'); showToast(data.error||'Report failed'); return; }
+    pollReportModal(data.report_id, 0);
+  } catch(e) { document.getElementById('ai-loading').classList.remove('show'); showToast('Request failed'); }
+};
+
+async function pollReportModal(reportId, n) {
+  if (n > 30) { document.getElementById('ai-loading').classList.remove('show'); showToast('Timed out'); return; }
+  try {
+    var res  = await authFetch('/reports/' + reportId);
+    var data = await res.json();
+    var rpt  = data.report;
+    var sub  = document.getElementById('ai-loading-sub');
+    if (rpt.status === 'complete') {
+      document.getElementById('ai-loading').classList.remove('show');
+      var el = document.getElementById('ai-response');
+      if (el) { el.textContent = rpt.ai_summary; el.classList.add('show'); }
+      var cb = document.getElementById('close-btn');
+      if (cb) cb.style.display = 'flex';
+      loadReportHistory();
+      showToast('Report ready \u2014 PDF in Report History');
+    } else if (rpt.status === 'error') {
+      document.getElementById('ai-loading').classList.remove('show');
+      showToast('Report failed');
+    } else {
+      if (sub) sub.textContent = rpt.status === 'generating_pdf'
+        ? 'AI complete \u2014 rendering PDF...'
+        : 'Gemini is analysing survey data...';
+      setTimeout(function() { pollReportModal(reportId, n+1); }, 2500);
+    }
+  } catch(e) { setTimeout(function() { pollReportModal(reportId, n+1); }, 2500); }
+}
+
+async function loadReportHistory() {
+  var list = document.getElementById('report-history-list');
+  if (!list) return;
+  list.innerHTML = '<div style="text-align:center;padding:16px;font-size:0.75rem;color:var(--on-surface-dim);">Loading...</div>';
+  try {
+    var res  = await authFetch('/reports/project/' + PROJECT_ID);
+    if (!res) return;
+    var data = await res.json();
+    var reports = data.reports || [];
+
+    if (!reports.length) {
+      list.innerHTML = '<div style="text-align:center;padding:20px;font-size:0.75rem;color:var(--on-surface-dim);">' +
+        '<span class="mi" style="font-size:28px;display:block;opacity:0.25;margin-bottom:8px;">history</span>' +
+        'No reports yet.</div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    reports.forEach(function(r) {
+      var done    = r.status === 'complete';
+      var pending = r.status === 'pending' || r.status === 'generating_pdf';
+      var date    = new Date(r.created_at).toLocaleDateString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+      var item = document.createElement('div');
+      item.className = 'rh-item';
+      item.id = 'rpt-row-' + r.id;
+      item.innerHTML =
+        '<div class="rh-item-left">' +
+        '<div class="rh-icon ' + (done ? 'done':'old') + '">' +
+        '<span class="mi mi-fill" style="font-size:14px;">' + (done?'check_circle':pending?'sync':'error') + '</span></div>' +
+        '<div><div class="rh-name">' + (r.title||'Report') + '</div>' +
+        '<div class="rh-date">' + date + ' &bull; ' + r.created_by_name + (pending?' &bull; <span style="color:#f59e0b;">Generating...</span>':'') + '</div></div></div>' +
+        (done
+          ? '<button class="rh-dl" title="Download PDF" onclick="downloadReport(\'' + r.id + '\',\'' + (r.title||'report').replace(/'/g,"\\'") + '\')">' +
+            '<span class="mi" style="font-size:18px;">' + (r.minio_key?'download':'article') + '</span></button>'
+          : pending
+          ? '<button class="rh-dl" onclick="pollReportRow(\'' + r.id + '\')">' +
+            '<span class="mi" style="font-size:18px;animation:spin 1s linear infinite;">sync</span></button>'
+          : '');
+      list.appendChild(item);
+      if (pending) pollReportRow(r.id);
+    });
+  } catch(e) { list.innerHTML = '<div style="color:var(--error);padding:12px;font-size:0.75rem;">Failed to load</div>'; }
+}
+
+async function pollReportRow(reportId) {
+  await sleep(3000);
+  try {
+    var res  = await authFetch('/reports/' + reportId);
+    var data = await res.json();
+    if (data.report.status === 'complete' || data.report.status === 'error') {
+      loadReportHistory();
+    } else { pollReportRow(reportId); }
+  } catch(e) {}
+}
+
+async function downloadReport(reportId, title) {
+  showToast('Preparing download...');
+  try {
+    var res  = await authFetch('/reports/download/' + reportId);
+    var data = await res.json();
+    if (!res.ok) { showToast(data.error||'Download failed'); return; }
+
+    if (data.text_only) {
+      var w = window.open('','_blank');
+      w.document.write('<pre style="font-family:Inter,sans-serif;padding:32px;max-width:800px;margin:0 auto;white-space:pre-wrap;line-height:1.7;">' +
+        '<h2 style="margin-bottom:16px;">' + title + '</h2>\n\n' + (data.ai_summary||'') + '</pre>');
+      w.document.close();
+      showToast('Showing text version (PDF unavailable)');
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = data.url; a.download = title.replace(/[^a-z0-9]/gi,'_') + '.pdf'; a.target = '_blank';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    showToast('PDF download started');
+  } catch(e) { showToast('Download failed: ' + e.message); }
+}
+
+// ── UTILITIES ──────────────────────────────────────────────────
+function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+</script>
+
+</body>
+</html>

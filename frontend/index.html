@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TerraView Pro — Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<style>
+:root {
+  --surface:              #f7f9fb;
+  --surface-low:          #f2f4f6;
+  --surface-lowest:       #ffffff;
+  --surface-high:         #e6e8ea;
+  --on-surface:           #191c1e;
+  --on-surface-dim:       #45464d;
+  --outline:              #76777d;
+  --primary:              #000000;
+  --on-primary:           #ffffff;
+  --on-primary-container: #497cff;
+  --primary-container:    #00174b;
+  --tertiary-fixed:       #6ffbbe;
+  --on-tertiary-fixed:    #002113;
+  --error:                #ba1a1a;
+  --font-headline:        'Manrope', sans-serif;
+  --font-body:            'Inter', sans-serif;
+  --radius-md:            0.375rem;
+  --radius-lg:            0.5rem;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: var(--font-body);
+  background: var(--surface);
+  color: var(--on-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mi {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal; font-weight: 400;
+  font-size: 20px; line-height: 1;
+  font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+  display: inline-block; vertical-align: middle;
+}
+
+/* ── Background grid ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(73,124,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(73,124,255,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.login-shell {
+  display: flex;
+  width: 100%;
+  max-width: 960px;
+  min-height: 560px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(25,28,30,0.14);
+  margin: 24px;
+}
+
+/* ── Left panel — branding ── */
+.login-left {
+  flex: 1;
+  background: var(--primary);
+  padding: 48px 40px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.login-left::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  background: rgba(73,124,255,0.15);
+  filter: blur(60px);
+}
+.login-left::after {
+  content: '';
+  position: absolute;
+  bottom: -60px; left: -40px;
+  width: 240px; height: 240px;
+  border-radius: 50%;
+  background: rgba(111,251,190,0.08);
+  filter: blur(50px);
+}
+
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: auto; }
+.brand-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: white;
+  display: flex; align-items: center; justify-content: center;
+  color: black; font-size: 18px;
+}
+.brand-text { }
+.brand-name { font-family: var(--font-headline); font-weight: 800; font-size: 1rem; color: white; letter-spacing: -0.03em; }
+.brand-sub  { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.45); }
+
+.login-hero { position: relative; z-index: 1; }
+.login-headline {
+  font-family: var(--font-headline);
+  font-size: 2rem; font-weight: 800;
+  color: white; line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin-bottom: 14px;
+}
+.login-headline span { color: var(--tertiary-fixed); }
+.login-sub { font-size: 0.875rem; color: rgba(255,255,255,0.55); line-height: 1.6; max-width: 300px; }
+
+/* Demo users list */
+.demo-users { margin-top: 32px; }
+.demo-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(255,255,255,0.35); margin-bottom: 10px; }
+.demo-user-list { display: flex; flex-direction: column; gap: 6px; }
+.demo-chip {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.demo-chip:hover {
+  background: rgba(255,255,255,0.13);
+  border-color: rgba(255,255,255,0.2);
+  transform: translateX(3px);
+}
+.demo-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.55rem; font-weight: 800; color: white;
+  flex-shrink: 0;
+}
+.demo-info { flex: 1; }
+.demo-name  { font-size: 0.75rem; font-weight: 600; color: white; }
+.demo-email { font-size: 0.6rem; color: rgba(255,255,255,0.4); margin-top: 1px; }
+.demo-tier  {
+  font-size: 0.55rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 2px 7px; border-radius: 3px;
+}
+.tier-owner        { background: rgba(255,255,255,0.15); color: white; }
+.tier-professional { background: rgba(73,124,255,0.3);  color: #a8c4ff; }
+.tier-registered   { background: rgba(111,251,190,0.2); color: #6ffbbe; }
+.tier-portfolio    { background: rgba(245,158,11,0.2);  color: #fbbf24; }
+.tier-demo         { background: rgba(255,255,255,0.08);color: rgba(255,255,255,0.4); }
+
+/* ── Right panel — form ── */
+.login-right {
+  width: 400px;
+  flex-shrink: 0;
+  background: var(--surface-lowest);
+  padding: 48px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.form-title { font-family: var(--font-headline); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+.form-sub   { font-size: 0.8125rem; color: var(--on-surface-dim); margin-bottom: 32px; }
+
+.field { margin-bottom: 18px; }
+.field-label {
+  display: block;
+  font-size: 0.6rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--on-surface-dim);
+  margin-bottom: 6px;
+}
+.field-wrap { position: relative; }
+.field-icon {
+  position: absolute; left: 12px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--outline); font-size: 16px; pointer-events: none;
+}
+.field-input {
+  width: 100%;
+  background: var(--surface-low);
+  border: 1px solid rgba(198,198,205,0.3);
+  border-radius: var(--radius-md);
+  padding: 11px 12px 11px 38px;
+  font-size: 0.875rem;
+  font-family: var(--font-body);
+  color: var(--on-surface);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field-input:focus {
+  border-color: var(--on-primary-container);
+  box-shadow: 0 0 0 3px rgba(73,124,255,0.15);
+  background: white;
+}
+.field-input.error-input { border-color: var(--error); }
+
+.error-msg {
+  display: none;
+  align-items: center; gap: 6px;
+  background: rgba(186,26,26,0.08);
+  border: 1px solid rgba(186,26,26,0.2);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 0.8125rem;
+  color: var(--error);
+  margin-bottom: 18px;
+}
+.error-msg.show { display: flex; }
+
+.btn-login {
+  width: 100%;
+  background: linear-gradient(135deg, #000 0%, #497cff 100%);
+  color: white;
+  border: none; border-radius: var(--radius-md);
+  padding: 13px;
+  font-family: var(--font-headline); font-size: 0.875rem; font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 8px;
+}
+.btn-login:hover  { opacity: 0.9; }
+.btn-login:active { transform: scale(0.98); }
+.btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.login-footer {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(198,198,205,0.2);
+  font-size: 0.75rem;
+  color: var(--on-surface-dim);
+  text-align: center;
+}
+
+/* Spinner */
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="login-shell">
+
+  <!-- LEFT: Branding + demo accounts -->
+  <div class="login-left">
+    <div class="brand">
+      <div class="brand-icon"><span class="mi" style="color:black;font-size:18px;">terrain</span></div>
+      <div class="brand-text">
+        <div class="brand-name">TerraView Pro</div>
+        <div class="brand-sub">Land Survey Platform</div>
+      </div>
+    </div>
+
+    <div class="login-hero">
+      <div class="login-headline">Precision survey<br>data for <span>every</span><br>stakeholder.</div>
+      <div class="login-sub">Each access tier sees a different resolution of the same project — from full millimetre precision to boundary outline only.</div>
+
+      <div class="demo-users">
+        <div class="demo-label">Click to auto-fill demo credentials</div>
+        <div class="demo-user-list">
+          <div class="demo-chip" onclick="fillDemo('owner@terraview.io','Owner123!')">
+            <div class="demo-avatar" style="background:#000;">AK</div>
+            <div class="demo-info">
+              <div class="demo-name">Aditya Kapoor</div>
+              <div class="demo-email">owner@terraview.io</div>
+            </div>
+            <span class="demo-tier tier-owner">Owner</span>
+          </div>
+          <div class="demo-chip" onclick="fillDemo('pro@terraview.io','Pro123!')">
+            <div class="demo-avatar" style="background:#497cff;">RS</div>
+            <div class="demo-info">
+              <div class="demo-name">Ravi Sharma</div>
+              <div class="demo-email">pro@terraview.io</div>
+            </div>
+            <span class="demo-tier tier-professional">Professional</span>
+          </div>
+          <div class="demo-chip" onclick="fillDemo('registered@terraview.io','Reg123!')">
+            <div class="demo-avatar" style="background:#0f8a56;">PM</div>
+            <div class="demo-info">
+              <div class="demo-name">Priya Mehta</div>
+              <div class="demo-email">registered@terraview.io</div>
+            </div>
+            <span class="demo-tier tier-registered">Registered</span>
+          </div>
+          <div class="demo-chip" onclick="fillDemo('portfolio@terraview.io','Port123!')">
+            <div class="demo-avatar" style="background:#f59e0b;">JC</div>
+            <div class="demo-info">
+              <div class="demo-name">James Chen</div>
+              <div class="demo-email">portfolio@terraview.io</div>
+            </div>
+            <span class="demo-tier tier-portfolio">Portfolio</span>
+          </div>
+          <div class="demo-chip" onclick="fillDemo('demo@terraview.io','Demo123!')">
+            <div class="demo-avatar" style="background:#76777d;">DU</div>
+            <div class="demo-info">
+              <div class="demo-name">Demo User</div>
+              <div class="demo-email">demo@terraview.io</div>
+            </div>
+            <span class="demo-tier tier-demo">Demo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Login form -->
+  <div class="login-right">
+    <div class="form-title">Welcome back</div>
+    <div class="form-sub">Sign in to access your survey projects</div>
+
+    <div class="error-msg" id="error-msg">
+      <span class="mi" style="font-size:16px;color:var(--error);">error</span>
+      <span id="error-text">Invalid email or password</span>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="email">Email address</label>
+      <div class="field-wrap">
+        <span class="mi field-icon">mail</span>
+        <input class="field-input" id="email" type="email"
+               placeholder="you@terraview.io" autocomplete="email"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="password">Password</label>
+      <div class="field-wrap">
+        <span class="mi field-icon">lock</span>
+        <input class="field-input" id="password" type="password"
+               placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+    </div>
+
+    <button class="btn-login" id="login-btn" onclick="doLogin()">
+      <span id="btn-label">Sign in</span>
+    </button>
+
+    <div class="login-footer">
+      TerraView Pro · Demo Environment<br>
+      Open in multiple tabs as different users to see tier-based access control
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = '/api'; // proxied through nginx
+
+function fillDemo(email, password) {
+  document.getElementById('email').value    = email;
+  document.getElementById('password').value = password;
+  hideError();
+  document.getElementById('password').focus();
+}
+
+function showError(msg) {
+  document.getElementById('error-text').textContent = msg;
+  document.getElementById('error-msg').classList.add('show');
+  document.getElementById('email').classList.add('error-input');
+  document.getElementById('password').classList.add('error-input');
+}
+function hideError() {
+  document.getElementById('error-msg').classList.remove('show');
+  document.getElementById('email').classList.remove('error-input');
+  document.getElementById('password').classList.remove('error-input');
+}
+
+function setLoading(on) {
+  const btn   = document.getElementById('login-btn');
+  const label = document.getElementById('btn-label');
+  btn.disabled = on;
+  label.innerHTML = on
+    ? '<div class="spinner"></div>'
+    : 'Sign in';
+}
+
+async function doLogin() {
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  hideError();
+
+  if (!email || !password) { showError('Email and password are required'); return; }
+
+  setLoading(true);
+  try {
+    const res  = await fetch(`${API}/auth/login`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      showError(data.error || 'Login failed');
+      setLoading(false);
+      return;
+    }
+
+    // Store token + user
+    localStorage.setItem('tv_token', data.token);
+    localStorage.setItem('tv_user',  JSON.stringify(data.user));
+
+    // Redirect to app
+    window.location.href = '/app.html';
+
+  } catch (err) {
+    showError('Cannot reach server. Is the backend running?');
+    setLoading(false);
+  }
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+// Redirect if already logged in
+if (localStorage.getItem('tv_token')) {
+  window.location.href = '/app.html';
+}
+</script>
+</body>
+</html>
