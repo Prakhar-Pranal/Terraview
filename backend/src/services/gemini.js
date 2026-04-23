@@ -33,27 +33,12 @@ async function generateAIReport({ project, markers, sections, reportId, requeste
     }
   }
 
-  // Store AI summary — polling sees it immediately
+  // Store AI summary and mark as complete immediately
   await db.query(
-    "UPDATE reports SET ai_summary=$1, status='generating_pdf' WHERE id=$2",
+    "UPDATE reports SET ai_summary=$1, status='complete' WHERE id=$2",
     [aiSummary, reportId]
   );
-
-  // Generate PDF with Puppeteer
-  try {
-    const pdfResult = await generateReportPDF({
-      project, markers, aiSummary, reportId,
-      createdBy: requestedBy.full_name
-    });
-    await db.query(
-      "UPDATE reports SET status='complete', minio_key=$1 WHERE id=$2",
-      [pdfResult.minioKey, reportId]
-    );
-    logger.info('[Report] PDF complete: ' + reportId);
-  } catch (pdfErr) {
-    logger.error('[PDF] Failed (saving text-only):', pdfErr.message);
-    await db.query("UPDATE reports SET status='complete' WHERE id=$1", [reportId]);
-  }
+  logger.info('[Report] AI Summary complete: ' + reportId);
 }
 
 function buildPrompt(project, markers, sections) {

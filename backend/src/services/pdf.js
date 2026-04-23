@@ -7,11 +7,10 @@ const { uploadToMinio, getPresignedUrl } = require('./minio');
 const logger = require('./logger');
 
 /**
- * generateReportPDF
- * Takes structured report data and produces a PDF stored in MinIO.
- * Returns a presigned download URL (valid 7 days).
+ * getReportPDFBuffer
+ * Generates the PDF and returns it as a Buffer.
  */
-async function generateReportPDF({ project, markers, aiSummary, reportId, createdBy }) {
+async function getReportPDFBuffer({ project, markers, aiSummary, createdBy }) {
   const html = buildReportHTML({ project, markers, aiSummary, createdBy });
 
   let browser;
@@ -40,21 +39,35 @@ async function generateReportPDF({ project, markers, aiSummary, reportId, create
     });
 
     await browser.close();
-    browser = null;
+    return Buffer.from(pdfBuffer);
+  } catch (err) {
+    if (browser) await browser.close().catch(() => {});
+    logger.error('[PDF] Buffer generation failed:', err.message);
+    throw err;
+  }
+}
+
+/**
+ * generateReportPDF
+ * Takes structured report data, produces a PDF, and stores it in MinIO.
+ * Returns a presigned download URL (valid 7 days).
+ */
+async function generateReportPDF({ project, markers, aiSummary, reportId, createdBy }) {
+  try {
+    const pdfBuffer = await getReportPDFBuffer({ project, markers, aiSummary, createdBy });
 
     // Upload to MinIO
     const minioKey = 'projects/' + project.id + '/reports/' + reportId + '.pdf';
-    await uploadToMinio(minioKey, Buffer.from(pdfBuffer), 'application/pdf');
+    await uploadToMinio(minioKey, pdfBuffer, 'application/pdf');
 
     // Presigned URL valid 7 days
     const url = await getPresignedUrl(minioKey, 7 * 24 * 60 * 60);
 
-    logger.info('[PDF] Generated report ' + reportId + ' (' + pdfBuffer.byteLength + ' bytes)');
+    logger.info('[PDF] Generated and uploaded report ' + reportId + ' (' + pdfBuffer.byteLength + ' bytes)');
     return { minioKey, downloadUrl: url };
 
   } catch (err) {
-    if (browser) await browser.close().catch(() => {});
-    logger.error('[PDF] Generation failed:', err.message);
+    logger.error('[PDF] Generation/Upload failed:', err.message);
     throw err;
   }
 }
@@ -305,4 +318,4 @@ function buildReportHTML({ project, markers, aiSummary, createdBy }) {
 </html>`;
 }
 
-module.exports = { generateReportPDF };
+module.exports = { generateReportPDF, getReportPDFBuffer };

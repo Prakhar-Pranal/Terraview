@@ -3,6 +3,7 @@ const db      = require('../db/pool');
 const { requireAuth, requireTier } = require('../middleware/auth');
 const { generateAIReport }         = require('../services/gemini');
 const { getPresignedUrl }          = require('../services/minio');
+const { getReportPDFBuffer }       = require('../services/pdf');
 
 const router = express.Router();
 
@@ -44,6 +45,79 @@ router.post('/generate', requireAuth, requireTier(['owner', 'professional']), as
   }
 });
 
+// GET /api/reports/download-pdf/:reportId
+// Direct PDF generation and streaming (bypasses MinIO storage)
+router.get('/download-pdf/:reportId', requireAuth, async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT r.*, p.name as project_name, p.area_acres, p.apn, u.full_name as creator_name
+      FROM reports r
+      JOIN projects p ON p.id = r.project_id
+      JOIN users u ON u.id = r.created_by
+      WHERE r.id = $1
+    `, [req.params.reportId]);
+
+    if (!rows.length) return res.status(404).json({ error: 'Report not found' });
+    const rpt = rows[0];
+
+    // Check project access
+    const access = await db.query(
+      'SELECT 1 FROM project_access WHERE project_id=$1 AND user_id=$2',
+      [rpt.project_id, req.user.id]
+    );
+    if (!access.rows.length) return res.status(403).json({ error: 'Access denied' });
+
+    // Fetch markers for the project to include in the PDF
+    const { rows: markers } = await db.query(`
+      SELECT m.label, m.marker_type, m.lat, m.lng, m.elevation, m.metadata, m.created_at,
+             u.full_name AS surveyor
+      FROM markers m JOIN users u ON u.id=m.user_id WHERE m.project_id=$1
+    `, [rpt.project_id]);
+
+    const pdfBuffer = await getReportPDFBuffer({
+      project: { id: rpt.project_id, name: rpt.project_name, area_acres: rpt.area_acres, apn: rpt.apn },
+      markers,
+      aiSummary: rpt.ai_summary,
+      createdBy: rpt.creator_name
+    });
+
+    const safeTitle = rpt.title.replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Report_${safeTitle}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (e) {
+    console.error('[Reports] Direct PDF download failed:', e);
+    res.status(500).json({ error: 'Failed to generate PDF directly' });
+  }
+});
+
+// GET /api/reports/download-text/:reportId
+// Direct AI summary download as text file
+router.get('/download-text/:reportId', requireAuth, async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT r.title, r.ai_summary, r.project_id FROM reports r
+      WHERE r.id = $1
+    `, [req.params.reportId]);
+    if (!rows.length) return res.status(404).json({ error: 'Report not found' });
+    
+    const rpt = rows[0];
+
+    // Check project access
+    const access = await db.query(
+      'SELECT 1 FROM project_access WHERE project_id=$1 AND user_id=$2',
+      [rpt.project_id, req.user.id]
+    );
+    if (!access.rows.length) return res.status(403).json({ error: 'Access denied' });
+
+    res.setHeader('Content-Type', 'text/plain');
+    res.setHeader('Content-Disposition', `attachment; filename="Summary_${rpt.title.replace(/\s+/g, '_')}.txt"`);
+    res.send(rpt.ai_summary || 'No summary available');
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to download text' });
+  }
+});
+
 // GET /api/reports/project/:projectId  — MUST be before /:reportId
 router.get('/project/:projectId', requireAuth, async (req, res) => {
   try {
@@ -63,33 +137,51 @@ router.get('/project/:projectId', requireAuth, async (req, res) => {
   } catch(e) { res.status(500).json({ error: 'Failed to fetch reports' }); }
 });
 
-// GET /api/reports/download/:reportId  — MUST be before /:reportId
+// GET /api/reports/download/:reportId
+// Primary direct PDF generation and streaming
 router.get('/download/:reportId', requireAuth, async (req, res) => {
   try {
     const { rows } = await db.query(`
-      SELECT r.*, pa.tier FROM reports r
-      JOIN project_access pa ON pa.project_id=r.project_id AND pa.user_id=$2
-      WHERE r.id=$1
-    `, [req.params.reportId, req.user.id]);
-    if (!rows.length) return res.status(404).json({ error: 'Report not found' });
+      SELECT r.*, p.name as project_name, p.area_acres, p.apn, u.full_name as creator_name
+      FROM reports r
+      JOIN projects p ON p.id = r.project_id
+      JOIN users u ON u.id = r.created_by
+      WHERE r.id = $1
+    `, [req.params.reportId]);
 
+    if (!rows.length) return res.status(404).json({ error: 'Report not found' });
     const rpt = rows[0];
+
+    // Check project access
+    const access = await db.query(
+      'SELECT 1 FROM project_access WHERE project_id=$1 AND user_id=$2',
+      [rpt.project_id, req.user.id]
+    );
+    if (!access.rows.length) return res.status(403).json({ error: 'Access denied' });
+
     if (rpt.status !== 'complete') return res.status(400).json({ error: 'Report not ready yet' });
 
-    if (!rpt.minio_key) {
-      return res.json({ text_only: true, ai_summary: rpt.ai_summary });
-    }
+    // Fetch markers for the project to include in the PDF
+    const { rows: markers } = await db.query(`
+      SELECT m.label, m.marker_type, m.lat, m.lng, m.elevation, m.metadata, m.created_at,
+             u.full_name AS surveyor
+      FROM markers m JOIN users u ON u.id=m.user_id WHERE m.project_id=$1
+    `, [rpt.project_id]);
 
-    try {
-      const url = await getPresignedUrl(rpt.minio_key, 7 * 24 * 60 * 60);
-      res.json({ url, expires_in_seconds: 7 * 24 * 60 * 60 });
-    } catch(minioErr) {
-      // MinIO unavailable — return text
-      res.json({ text_only: true, ai_summary: rpt.ai_summary });
-    }
-  } catch(e) {
-    console.error(e);
-    res.status(500).json({ error: 'Download failed' });
+    const pdfBuffer = await getReportPDFBuffer({
+      project: { id: rpt.project_id, name: rpt.project_name, area_acres: rpt.area_acres, apn: rpt.apn },
+      markers,
+      aiSummary: rpt.ai_summary,
+      createdBy: rpt.creator_name
+    });
+
+    const safeTitle = rpt.title.replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Report_${safeTitle}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (e) {
+    console.error('[Reports] Direct download failed:', e);
+    res.status(500).json({ error: 'Failed to generate report' });
   }
 });
 

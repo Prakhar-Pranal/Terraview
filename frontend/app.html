@@ -3103,25 +3103,58 @@ async function pollReportRow(reportId) {
 }
 
 async function downloadReport(reportId, title) {
-  showToast('Preparing download...');
+  showToast('Generating PDF (Direct)...', 4000);
   try {
-    var res  = await authFetch('/reports/download/' + reportId);
-    var data = await res.json();
-    if (!res.ok) { showToast(data.error||'Download failed'); return; }
-
-    if (data.text_only) {
-      var w = window.open('','_blank');
-      w.document.write('<pre style="font-family:Inter,sans-serif;padding:32px;max-width:800px;margin:0 auto;white-space:pre-wrap;line-height:1.7;">' +
-        '<h2 style="margin-bottom:16px;">' + title + '</h2>\n\n' + (data.ai_summary||'') + '</pre>');
-      w.document.close();
-      showToast('Showing text version (PDF unavailable)');
+    var res = await authFetch('/reports/download/' + reportId);
+    if (!res || !res.ok) {
+      var err = await res.json().catch(function(){ return {error: 'Download failed'}; });
+      showToast(err.error || 'Download failed');
       return;
     }
-    var a = document.createElement('a');
-    a.href = data.url; a.download = title.replace(/[^a-z0-9]/gi,'_') + '.pdf'; a.target = '_blank';
+    
+    // Check if it's JSON (error) or Blob (success)
+    var contentType = res.headers.get('content-type');
+    if (contentType && contentType.indexOf('application/json') !== -1) {
+       var data = await res.json();
+       showToast(data.error || 'Download failed');
+       return;
+    }
+
+    var blob = await res.blob();
+    var url  = window.URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href = url;
+    a.download = 'Report_' + title.replace(/[^a-z0-9]/gi,'_') + '.pdf';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    showToast('PDF download started');
-  } catch(e) { showToast('Download failed: ' + e.message); }
+    window.URL.revokeObjectURL(url);
+    showToast('PDF download complete');
+  } catch(e) { 
+    showToast('Download failed: ' + e.message); 
+    console.error(e);
+  }
+}
+
+async function downloadReportDirect(reportId, title, format) {
+  // Keeping this for explicit text/pdf options if needed elsewhere, 
+  // but main flow is now direct in downloadReport above.
+  showToast('Generating ' + format.toUpperCase() + '...', 4000);
+  try {
+    var endpoint = format === 'pdf' ? '/reports/download-pdf/' : '/reports/download-text/';
+    var res = await authFetch(endpoint + reportId);
+    if (!res || !res.ok) {
+      var err = await res.json();
+      showToast(err.error || 'Direct download failed');
+      return;
+    }
+    var blob = await res.blob();
+    var url  = window.URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href = url;
+    a.download = (format==='pdf'?'Report_':'Summary_') + title.replace(/[^a-z0-9]/gi,'_') + (format==='pdf'?'.pdf':'.txt');
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    showToast(format.toUpperCase() + ' download complete');
+  } catch(e) { showToast('Direct download failed: ' + e.message); }
 }
 
 // ── UTILITIES ──────────────────────────────────────────────────
